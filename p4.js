@@ -1,4 +1,5 @@
- if(G.hp<=0){G.hp=0;G.over=true}
+ if(G.hp<=0&&!G.dead){G.hp=0;G.dead=true;G.deaths=(G.deaths||0)+1;G.respawn=5+G.lvl*2;G.msg="쓰러졌다! "+G.respawn+"초 뒤 부활"}
+ if(G.dead){G.respawn-=dt;G.px=200;G.py=CENTER;if(G.respawn<=0){G.dead=false;G.hp=G.mhp;G.msg="부활했다!";G.cds.q=0;G.cds.w=0}}
 }
 return {newG,step,useSkill,recruit,capture,choose,lightAt,HEROES,TROOPS,REGIONS,MT,UP,WW,WH,CENTER,nearestE,targetable};
 }))());
