@@ -1,6 +1,9 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>재의 기사 — 3진영 기지전</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b0f14;overflow:hidden;font-family:sans-serif;color:#eee}canvas{display:block}#hud{position:fixed;left:10px;top:10px;font-size:14px;line-height:1.5;background:rgba(0,0,0,.45);padding:8px 12px;border-radius:8px}#msg{position:fixed;left:0;right:0;top:12%;text-align:center;font-size:26px;font-weight:bold;text-shadow:0 0 6px #000}#mm{position:fixed;right:10px;bottom:10px;width:180px;height:180px;border:2px solid #556;border-radius:6px}#err{position:fixed;left:10px;bottom:10px;color:#f66;font-size:12px;max-width:50%}#end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:34px;background:rgba(0,0,0,.55)}#help{position:fixed;left:10px;bottom:40px;font-size:12px;opacity:.7}</style></head><body><div id="hud"></div><div id="msg"></div><canvas id="mm" width="180" height="180"></canvas><div id="err"></div><div id="end"></div><div id="help">우클릭: 이동/공격 · Q 또는 좌클릭: 폭발 · S: 정지 · R: 다시 · 미니맵 클릭: 이동</div>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>재의 기사 — 3진영 기지전</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b0f14;overflow:hidden;font-family:sans-serif;color:#eee}canvas{display:block}#hud{position:fixed;left:10px;top:10px;font-size:14px;line-height:1.5;background:rgba(0,0,0,.45);padding:8px 12px;border-radius:8px}#msg{position:fixed;left:0;right:0;top:12%;text-align:center;font-size:26px;font-weight:bold;text-shadow:0 0 6px #000}#mm{position:fixed;right:10px;bottom:10px;width:180px;height:180px;border:2px solid #556;border-radius:6px}#err{position:fixed;left:10px;bottom:10px;color:#f66;font-size:12px;max-width:50%}#end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:30px;background:rgba(0,0,0,.55);text-align:center}#help{position:fixed;left:10px;bottom:40px;font-size:12px;opacity:.7}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><div id="hud"></div><div id="msg"></div><canvas id="mm" width="180" height="180"></canvas><div id="err"></div><div id="end"></div><div id="help">우클릭: 이동/공격 · Q 또는 좌클릭: 폭발 · S: 정지 · R: 다시 · 미니맵 클릭: 이동</div>
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 function makeWar3(){
 const POS=[[500,2500],[2700,2500],[1600,595]],CEN=[1600,1865];
 const FAC=[
@@ -35,10 +38,10 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;
   u.cd-=dt;if(u.kind==="hero")u.qcd-=dt;
   if(u.player){const home=Math.hypot(u.x-u.hx,u.y-u.hy);if(home<260)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.04*dt);
    const o=u.order;
-   if(o&&o.tgt){const t=o.tgt;if(t.hp<=0||t.dead){u.order=null}else{const d=Math.hypot(t.x-u.x,t.y-u.y);const rr=u.rng+(t.r||0);if(d>rr)move(u,t.x,t.y,dt,rr*0.8);else if(u.cd<=0){u.cd=0.9;u.swing=0.2;damage(W,t,u.dmg,u.team)}continue}}
+   if(o&&o.tgt){const t=o.tgt;if(t.hp<=0||t.dead){u.order=null}else{const d=Math.hypot(t.x-u.x,t.y-u.y);const rr=u.rng+(t.r||0);if(d>rr)move(u,t.x,t.y,dt,rr*0.8);else if(u.cd<=0){u.cd=0.9;u.swing=0.2;u.face=Math.atan2(t.y-u.y,t.x-u.x);damage(W,t,u.dmg,u.team)}continue}}
    else if(o){const d=Math.hypot(o.x-u.x,o.y-u.y);if(d<8)u.order=null;else{move(u,o.x,o.y,dt,4);continue}}
    const t=nearest(U,u.x,u.y,u.team,u.rng+30)||nearest(liveB,u.x,u.y,u.team,u.rng+30+60);
-   if(t&&u.cd<=0){u.cd=0.9;u.swing=0.2;damage(W,t,u.dmg,u.team)}
+   if(t&&u.cd<=0){u.cd=0.9;u.swing=0.2;u.face=Math.atan2(t.y-u.y,t.x-u.x);damage(W,t,u.dmg,u.team)}
    continue}
   const ene=nearest(U,u.x,u.y,u.team,u.kind==="hero"?520:300);
   const eb=nearest(liveB,u.x,u.y,u.team,1e9);
@@ -52,7 +55,7 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;
   if(!tgt)continue;
   const d=Math.hypot(tgt.x-u.x,tgt.y-u.y);
   if(d>u.rng+(isB?20:0))move(u,tgt.x,tgt.y,dt,u.rng*0.8);
-  else if(u.cd<=0){u.cd=u.kind==="hero"?0.9:1.1;u.swing=0.2;damage(W,tgt,u.dmg,u.team)}
+  else if(u.cd<=0){u.cd=u.kind==="hero"?0.9:1.1;u.swing=0.2;u.face=Math.atan2(tgt.y-u.y,tgt.x-u.x);damage(W,tgt,u.dmg,u.team)}
  }
  W.troops=W.troops.filter(t=>t.hp>0);
  for(const f of W.teams){if(f.alive&&!W.bld.some(b=>b.team===f.id&&b.hp>0)){f.alive=false;W.log.push(["out",f.id,Math.round(W.t)]);W.msg=FAC[f.id].name+" 진영 탈락!";for(const h of W.heroes)if(h.team===f.id){h.hp=0;h.dead=true;h.rs=1e9}W.troops=W.troops.filter(t=>t.team!==f.id)}}
@@ -60,56 +63,101 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;
  else if(W.t>=W.cap){let best=-1,bv=-1;for(const f of al){const v=W.bld.filter(b=>b.team===f.id).reduce((s,b)=>s+Math.max(0,b.hp),0);if(v>bv){bv=v;best=f.id}}W.winner=best;W.timeout=true}
 }
 return {FAC,POS,newW,step,castQ,pickAt,orderMove,orderAttack}}
-const main=function main(THREE,makeWar3){
+const main=async function main(THREE,GLTFLoader,SkeletonUtils,makeWar3){
 const S=0.1,WARC=makeWar3();
-const NAMES=["인간","엘프","오크"],COLS=[0x4a7bd1,0x3fae5a,0xc4572b];
+const NAMES=["인간","엘프","오크"],COLS=[0x4a7bd1,0x3fae5a,0xc4572b],CASTLE=["첫불성 엠버가드","달그늘 나무성 루나시엘","잿불 요새 카르자크"];
 const errBox=document.getElementById("err");
 function showErr(m){window.__err=(window.__err||"")+"|"+m;errBox.textContent=window.__err.slice(-300)}
 addEventListener("error",e=>showErr(e.message));addEventListener("unhandledrejection",e=>showErr(String(e.reason)));
 const q=new URLSearchParams(location.search);let myF=+(q.get("f")||0);if(!(myF>=0&&myF<=2))myF=0;
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0f14);scene.fog=new THREE.Fog(0x0b0f14,90,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0f14);scene.fog=new THREE.Fog(0x0b0f14,95,210);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.5,400);
-scene.add(new THREE.HemisphereLight(0xbfd2ff,0x2a2418,0.9));const sun=new THREE.DirectionalLight(0xffffff,0.9);sun.position.set(80,140,60);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320),new THREE.MeshStandardMaterial({color:0x23301f}));ground.rotation.x=-Math.PI/2;ground.position.set(160,0,160);scene.add(ground);
-const grid=new THREE.GridHelper(320,32,0x30402c,0x2b3827);grid.position.set(160,0.05,160);scene.add(grid);
+scene.add(new THREE.HemisphereLight(0xcfdcff,0x3a3020,1.0));
+const sun=new THREE.DirectionalLight(0xfff1d6,1.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-70;sc.right=70;sc.top=70;sc.bottom=-70;sc.near=1;sc.far=300;sun.shadow.bias=-0.0006;scene.add(sun,sun.target);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320,80,80),new THREE.MeshStandardMaterial({color:0x2f4a2a,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.set(160,0,160);ground.receiveShadow=true;
+{const p=ground.geometry.attributes.position,cols=[];const c=new THREE.Color();for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);const n=Math.sin(x*0.09)*Math.cos(y*0.07)*0.5+Math.sin(x*0.31+y*0.23)*0.25;c.setHSL(0.27+n*0.03,0.35,0.2+n*0.05);cols.push(c.r,c.g,c.b)}ground.geometry.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));ground.material.vertexColors=true;ground.material.color.setHex(0xffffff)}
+scene.add(ground);
 const PHI=Math.atan2(50,42);
 const meshes=new Map();let W=null,acc=0,last=performance.now(),msgT=0,lastMsg="";
-const floaters=[];const texCache=new Map();
+const floaters=[],texCache=new Map();
 function numTex(v,col){const k=v+col;if(texCache.has(k))return texCache.get(k);const c=document.createElement("canvas");c.width=128;c.height=64;const g=c.getContext("2d");g.font="bold 44px sans-serif";g.textAlign="center";g.lineWidth=6;g.strokeStyle="#000";g.strokeText(v,64,46);g.fillStyle=col;g.fillText(v,64,46);const t=new THREE.CanvasTexture(c);texCache.set(k,t);return t}
-function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:0.7})}
+function labelSprite(text,col){const c=document.createElement("canvas");c.width=512;c.height=96;const g=c.getContext("2d");g.font="bold 44px sans-serif";g.textAlign="center";g.lineWidth=8;g.strokeStyle="#000";g.strokeText(text,256,62);g.fillStyle=col;g.fillText(text,256,62);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(30,5.6,1);return sp}
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:0.75})}
+// ===== 모델 불러오기 (KayKit Adventurers, CC0) =====
+const KB="https://cdn.jsdelivr.net/gh/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/addons/kaykit_character_pack_adventures/Characters/gltf/";
+const LOAD={Knight:null,Barbarian:null,Rogue_Hooded:null,Rogue:null,Mage:null};
+const ACC=["1H_Sword_Offhand","Badge_Shield","Rectangle_Shield","Round_Shield","Spike_Shield","1H_Sword","2H_Sword","1H_Axe_Offhand","Barbarian_Round_Shield","1H_Axe","2H_Axe","Mug","Spellbook","Spellbook_open","1H_Wand","2H_Staff","Knife_Offhand","1H_Crossbow","2H_Crossbow","Knife","Throwable"];
+const KIT={ // 진영·역할별 모델과 들고 있는 장비
+ h0:{m:"Knight",keep:["1H_Sword","Round_Shield"],sc:2.5,atk:"1H_Melee_Attack_Slice_Horizontal",cast:"2H_Melee_Attack_Spin"},
+ t0:{m:"Knight",keep:["1H_Sword","Badge_Shield"],sc:1.9,atk:"1H_Melee_Attack_Stab",cast:"Cheer"},
+ h1:{m:"Rogue_Hooded",keep:["1H_Crossbow"],sc:2.4,atk:"1H_Ranged_Shoot",cast:"Throw"},
+ t1:{m:"Rogue",keep:["1H_Crossbow"],sc:1.85,atk:"1H_Ranged_Shoot",cast:"Throw"},
+ h2:{m:"Barbarian",keep:["2H_Axe"],sc:2.7,atk:"2H_Melee_Attack_Chop",cast:"2H_Melee_Attack_Spin",tint:0xc8e0a8},
+ t2:{m:"Barbarian",keep:["1H_Axe","Barbarian_Round_Shield"],sc:2.1,atk:"1H_Melee_Attack_Chop",cast:"Cheer",tint:0xc8e0a8}};
+const status=document.getElementById("end");status.style.display="flex";status.textContent="모델 불러오는 중… (처음엔 20~40초 걸릴 수 있어)";
+const loader=new GLTFLoader();
+try{await Promise.all(Object.keys(LOAD).map(k=>new Promise((res,rej)=>loader.load(KB+k+".glb",g=>{LOAD[k]=g;res()},undefined,e=>rej(new Error("모델 실패 "+k)))))) }catch(e){showErr(String(e))}
+status.style.display="none";
+function charModel(key){const kit=KIT[key],g=LOAD[kit.m];if(!g)return null;
+ const root=SkeletonUtils.clone(g.scene);root.scale.setScalar(kit.sc);
+ root.traverse(o=>{if(ACC.includes(o.name))o.visible=kit.keep.includes(o.name);if(o.isMesh||o.isSkinnedMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();if(kit.tint)o.material.color.setHex(kit.tint)}});
+ const mixer=new THREE.AnimationMixer(root);const act={};for(const c of g.animations)act[c.name]=mixer.clipAction(c);
+ return {root,mixer,act,kit,cur:null,lock:0,sw:false,fxs:false,lx:null,ly:null}}
+function play(a,name,once){if(a.cur===name&&!once)return;const n=a.act[name];if(!n)return;if(a.cur&&a.act[a.cur]&&a.cur!==name)a.act[a.cur].fadeOut(0.12);n.reset();if(once){n.setLoop(THREE.LoopOnce,1);n.clampWhenFinished=true}else{n.setLoop(THREE.LoopRepeat,Infinity)}n.fadeIn(0.12).play();a.cur=name}
 function bar(w,y){const g=new THREE.Group();const bg=new THREE.Mesh(new THREE.PlaneGeometry(w,0.5),new THREE.MeshBasicMaterial({color:0x220000}));const fg=new THREE.Mesh(new THREE.PlaneGeometry(w,0.5),new THREE.MeshBasicMaterial({color:0x44dd55}));fg.position.z=0.02;g.add(bg,fg);g.position.y=y;g.rotation.x=-PHI;g.userData.fg=fg;g.userData.w=w;return g}
+function box(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m}
 function makeMesh(u){const g=new THREE.Group();const col=COLS[u.team];let top=3;
- if(u.type==="castle"){const b=new THREE.Mesh(new THREE.BoxGeometry(14,8,14),mat(col));b.position.y=4;const t=new THREE.Mesh(new THREE.BoxGeometry(7,6,7),mat(0xcccccc));t.position.y=11;g.add(b,t);top=16}
- else if(u.type==="barracks"){const b=new THREE.Mesh(new THREE.BoxGeometry(10,5,8),mat(col));b.position.y=2.5;const r=new THREE.Mesh(new THREE.ConeGeometry(7,3,4),mat(0x553322));r.position.y=6.5;r.rotation.y=Math.PI/4;g.add(b,r);top=10}
- else if(u.type==="tower"){const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2.6,11,10),mat(col));b.position.y=5.5;const t=new THREE.Mesh(new THREE.ConeGeometry(3.2,3,10),mat(0x222222));t.position.y=12.5;g.add(b,t);top=15}
- else if(u.kind==="hero"){const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.5,3.4,10),mat(col));b.position.y=1.7;const h=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),mat(0xe8d2b0));h.position.y=4.2;g.add(b,h);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(0.97,1,40),new THREE.MeshBasicMaterial({color:0xffdd44,side:THREE.DoubleSide,transparent:true,opacity:0.9}));ring.rotation.x=-Math.PI/2;ring.position.y=0.2;ring.visible=false;g.add(ring);g.userData.ring=ring;
-  if(u.player){const m=new THREE.Mesh(new THREE.TorusGeometry(2.4,0.12,6,24),new THREE.MeshBasicMaterial({color:0xffe066}));m.rotation.x=Math.PI/2;m.position.y=0.15;g.add(m)}top=7}
- else{const ranged=u.rng>100;const b=new THREE.Mesh(ranged?new THREE.ConeGeometry(0.9,2.2,8):new THREE.CylinderGeometry(0.7,0.9,2,8),mat(col));b.position.y=1.1;g.add(b);top=3.4}
+ if(u.type==="castle"){g.add(box(14,8,14,col,0,4,0),box(7,6,7,0xcccccc,0,11,0));top=16;g.add(Object.assign(labelSprite(CASTLE[u.team],"#"+col.toString(16).padStart(6,"0")),{position:new THREE.Vector3(0,21,0)}))}
+ else if(u.type==="barracks"){g.add(box(10,5,8,col,0,2.5,0));const r=new THREE.Mesh(new THREE.ConeGeometry(7,3,4),mat(0x553322));r.position.y=6.5;r.rotation.y=Math.PI/4;r.castShadow=true;g.add(r);top=10}
+ else if(u.type==="tower"){const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2.6,11,10),mat(col));b.position.y=5.5;b.castShadow=true;const t=new THREE.Mesh(new THREE.ConeGeometry(3.2,3,10),mat(0x222222));t.position.y=12.5;t.castShadow=true;g.add(b,t);top=15}
+ else{const key=(u.kind==="hero"?"h":"t")+u.team;const cm=charModel(key);
+  if(cm){g.add(cm.root);g.userData.cm=cm;top=cm.kit.sc*1.95+1}
+  else{const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.5,3.4,10),mat(col));b.position.y=1.7;g.add(b);top=u.kind==="hero"?6:3.4}
+  const disc=new THREE.Mesh(new THREE.RingGeometry(u.kind==="hero"?1.7:1.2,u.kind==="hero"?2.1:1.5,24),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:0.9}));disc.rotation.x=-Math.PI/2;disc.position.y=0.12;g.add(disc);
+  if(u.kind==="hero"){const ring=new THREE.Mesh(new THREE.RingGeometry(0.97,1,40),new THREE.MeshBasicMaterial({color:0xffdd44,side:THREE.DoubleSide,transparent:true,opacity:0.9}));ring.rotation.x=-Math.PI/2;ring.position.y=0.2;ring.visible=false;g.add(ring);g.userData.ring=ring;
+   if(u.player){const m=new THREE.Mesh(new THREE.TorusGeometry(2.8,0.12,6,24),new THREE.MeshBasicMaterial({color:0xffe066}));m.rotation.x=Math.PI/2;m.position.y=0.15;g.add(m)}}}
  const hb=bar(u.type?10:(u.kind==="hero"?4:2.2),top);g.add(hb);g.userData.hb=hb;
- if(u.dmg>0&&u.type){const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffd24a}));ln.frustumCulled=false;ln.visible=false;scene.add(ln);g.userData.shot=ln;g.userData.top=top}
+ if(u.dmg>0&&u.type){const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffd24a}));ln.frustumCulled=false;ln.visible=false;scene.add(ln);g.userData.shot=ln}
  g.userData.top=top;scene.add(g);return g}
-function sync(){const list=W.heroes.concat(W.troops,W.bld);const seen=new Set();
+function animate(g,u,dt){const a=g.userData.cm;if(!a)return;
+ const moved=a.lx===null?0:Math.hypot(u.x-a.lx,u.y-a.ly)/Math.max(dt,0.001);a.lx=u.x;a.ly=u.y;a.lock=Math.max(0,a.lock-dt);
+ if(u.swing>0){u.swing-=dt;if(!a.sw){a.sw=true;play(a,a.kit.atk,true);a.lock=0.65}}else a.sw=false;
+ if(u.fx>0){if(!a.fxs){a.fxs=true;play(a,a.kit.cast,true);a.lock=0.7}}else a.fxs=false;
+ if(a.lock<=0){if(moved>25)play(a,"Running_A");else play(a,"Idle")}
+ a.mixer.update(dt)}
+function sync(dt){const list=W.heroes.concat(W.troops,W.bld);const seen=new Set();
  for(const u of list){if(u.type&&u.hp<=0){const m=meshes.get(u);if(m){m.visible=false;if(m.userData.shot)m.userData.shot.visible=false}continue}
   let m=meshes.get(u);if(!m){m=makeMesh(u);meshes.set(u,m)}seen.add(u);
   const vis=!(u.dead||u.hp<=0);m.visible=vis;if(!vis)continue;
   m.position.set(u.x*S,0,u.y*S);if(u.face!==undefined&&!u.type)m.rotation.y=-u.face+Math.PI/2;
+  animate(m,u,dt);
   const r=Math.max(0,Math.min(1,u.hp/u.mhp));const hb=m.userData.hb;hb.userData.fg.scale.x=Math.max(0.001,r);hb.userData.fg.position.x=-(1-r)*hb.userData.w/2;hb.userData.fg.material.color.setHex(u.team===myF?0x44dd55:0xdd4444);
-  const flash=u.hit>0;m.traverse(o=>{if(o.material&&o.material.emissive){o.material.emissive.setHex(flash?0xffffff:0);o.material.emissiveIntensity=flash?0.7:0}});
+  const flash=u.hit>0;m.traverse(o=>{if(o.material&&o.material.emissive){o.material.emissive.setHex(flash?0xffffff:0);o.material.emissiveIntensity=flash?0.6:0}});
   if(m.userData.ring){const rg=m.userData.ring;if(u.fx>0){rg.visible=true;const k=1-u.fx/0.4;rg.scale.setScalar(170*S*(0.3+k*0.7));rg.material.opacity=1-k}else rg.visible=false}
-  if(m.userData.shot){const ln=m.userData.shot;if(u.shot&&u.shot.t>0){ln.visible=true;const p=ln.geometry.attributes.position;p.setXYZ(0,u.x*S,m.userData.top,u.y*S);p.setXYZ(1,u.shot.x*S,2,u.shot.y*S);p.needsUpdate=true;u.shot.t-=1/60}else ln.visible=false}}
+  if(m.userData.shot){const ln=m.userData.shot;if(u.shot&&u.shot.t>0){ln.visible=true;const p=ln.geometry.attributes.position;p.setXYZ(0,u.x*S,m.userData.top,u.y*S);p.setXYZ(1,u.shot.x*S,2,u.shot.y*S);p.needsUpdate=true;u.shot.t-=dt}else ln.visible=false}}
  for(const [u,m] of meshes){if(!seen.has(u)&&!u.type){scene.remove(m);meshes.delete(u)}}}
-function spawnNum(x,y,v,col){if(floaters.length>50)return;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(Math.round(v),col),transparent:true,depthTest:false}));sp.scale.set(4,2,1);sp.position.set(x*S,6,y*S);scene.add(sp);floaters.push({sp,t:0})}
+// ===== 맵 장식: 나무·바위, 마왕성 자리 =====
+{const rr=(()=>{let a=12345;return()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296}})();const POSv=[[500,2500],[2700,2500],[1600,595]];
+ const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5,0.7,3,6),mat(0x4a3320),260),crown=new THREE.InstancedMesh(new THREE.ConeGeometry(2.4,6,7),mat(0x1f4a2a),260),rock=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.6,0),mat(0x6b6b6b),90);
+ const d=new THREE.Object3D();let n=0,k=0;
+ for(let i=0;i<900&&n<260;i++){const x=rr()*3000+100,y=rr()*3000+100;let ok=true;for(const p of POSv)if(Math.hypot(x-p[0],y-p[1])<520)ok=false;if(Math.hypot(x-1600,y-1750)<420)ok=false;if(!ok)continue;const s=0.8+rr()*0.9;d.position.set(x*S,1.5*s,y*S);d.scale.setScalar(s);d.rotation.set(0,0,0);d.updateMatrix();trunk.setMatrixAt(n,d.matrix);d.position.y=5.2*s;d.updateMatrix();crown.setMatrixAt(n,d.matrix);n++}
+ for(let i=0;i<500&&k<90;i++){const x=rr()*3000+100,y=rr()*3000+100;let ok=true;for(const p of POSv)if(Math.hypot(x-p[0],y-p[1])<420)ok=false;if(!ok)continue;const s=0.7+rr()*1.6;d.position.set(x*S,0.6*s,y*S);d.scale.set(s,s*0.7,s);d.rotation.set(rr()*3,rr()*3,0);d.updateMatrix();rock.setMatrixAt(k,d.matrix);k++}
+ trunk.count=n;crown.count=n;rock.count=k;trunk.castShadow=crown.castShadow=rock.castShadow=true;scene.add(trunk,crown,rock);
+ // 마왕성 자리(중앙) — 지금은 모양만(보상 거점 규칙은 아직 없음)
+ const dk=new THREE.Group();dk.position.set(160,0,175);const dm=mat(0x1b1520);
+ dk.add(box(18,10,18,0x1b1520,0,5,0),box(6,22,6,0x241a2e,0,16,0),box(4,16,4,0x241a2e,-11,8,-11),box(4,16,4,0x241a2e,11,8,-11),box(4,16,4,0x241a2e,-11,8,11),box(4,16,4,0x241a2e,11,8,11));
+ const eye=new THREE.PointLight(0xaa44ff,60,40);eye.position.set(0,26,0);dk.add(eye);dk.add(Object.assign(labelSprite("마왕성 · 검은 재의 첨탑 말카론","#c58bff"),{position:new THREE.Vector3(0,34,0)}));scene.add(dk)}
+function spawnNum(x,y,v,col){if(floaters.length>50)return;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(Math.round(v),col),transparent:true,depthTest:false}));sp.scale.set(4,2,1);sp.position.set(x*S,7,y*S);scene.add(sp);floaters.push({sp,t:0})}
 function start(){for(const [u,m] of meshes){scene.remove(m);if(m.userData.shot)scene.remove(m.userData.shot)}meshes.clear();W=WARC.newW((Math.random()*1e9)|0,{pm:[0,1,2],player:myF});W.ev=[];document.getElementById("end").style.display="none"}
-const WARC2=WARC;
 function stepGame(dt){WARC.step(W,dt);for(const e of W.ev){const me=W.me;if(e[3]===myF){if(me&&Math.hypot(e[0]-me.x,e[1]-me.y)<400&&e[2]>=1)spawnNum(e[0],e[1],e[2],"#ff5050")}else if(me&&Math.hypot(e[0]-me.x,e[1]-me.y)<600&&e[2]>=1)spawnNum(e[0],e[1],e[2],"#ffd24a")}W.ev.length=0}
 const mm=document.getElementById("mm"),mg=mm.getContext("2d");
 function drawMM(){mg.clearRect(0,0,180,180);mg.fillStyle="rgba(10,14,10,0.85)";mg.fillRect(0,0,180,180);const k=180/3200;
+ mg.fillStyle="#7a3ac0";mg.beginPath();mg.arc(1600*k,1750*k,6,0,6.3);mg.fill();
  for(const b of W.bld){if(b.hp<=0)continue;mg.fillStyle="#"+COLS[b.team].toString(16).padStart(6,"0");const s=b.type==="castle"?9:b.type==="barracks"?6:4;mg.fillRect(b.x*k-s/2,b.y*k-s/2,s,s)}
  for(const t of W.troops){mg.fillStyle="#"+COLS[t.team].toString(16).padStart(6,"0");mg.fillRect(t.x*k-1,t.y*k-1,2,2)}
  for(const h of W.heroes){if(h.dead)continue;mg.fillStyle=h.player?"#ffe066":"#"+COLS[h.team].toString(16).padStart(6,"0");mg.beginPath();mg.arc(h.x*k,h.y*k,h.player?4:3,0,6.3);mg.fill()}
- if(W.me&&!W.me.dead){mg.strokeStyle="#fff";mg.lineWidth=1;const vw=70*k*1.0;mg.strokeRect(W.me.x*k-vw,W.me.y*k-vw*0.7,vw*2,vw*1.4)}}
+ if(W.me&&!W.me.dead){mg.strokeStyle="#fff";mg.lineWidth=1;const vw=70*k;mg.strokeRect(W.me.x*k-vw,W.me.y*k-vw*0.7,vw*2,vw*1.4)}}
 mm.addEventListener("mousedown",e=>{e.preventDefault();const r=mm.getBoundingClientRect();const x=(e.clientX-r.left)/180*3200,y=(e.clientY-r.top)/180*3200;WARC.orderMove(W,W.me,x,y)});
 mm.addEventListener("contextmenu",e=>e.preventDefault());
 const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),v2=new THREE.Vector2(),hit=new THREE.Vector3();
@@ -124,18 +172,18 @@ addEventListener("keydown",e=>{if(!W)return;const k=e.key.toLowerCase();if(k==="
 const marker=new THREE.Mesh(new THREE.RingGeometry(0.8,1.1,24),new THREE.MeshBasicMaterial({color:0x66ff88,side:THREE.DoubleSide,transparent:true}));marker.rotation.x=-Math.PI/2;marker.position.y=0.3;marker.visible=false;scene.add(marker);
 const hud=document.getElementById("hud"),msg=document.getElementById("msg");
 function updHud(){const me=W.me;let s="";for(const f of [0,1,2]){const bs=W.bld.filter(b=>b.team===f);const hp=Math.max(0,Math.round(bs.reduce((a,b)=>a+Math.max(0,b.hp),0)));const mx=bs.reduce((a,b)=>a+b.mhp,0);s+="<span style='color:#"+COLS[f].toString(16).padStart(6,"0")+"'>"+NAMES[f]+(f===myF?"(나)":"")+" "+(W.teams[f].alive?Math.round(hp/mx*100)+"%":"탈락")+"</span>  "}
- const m=Math.floor(W.t/60),sc=Math.floor(W.t%60);s+="<br>시간 "+m+":"+String(sc).padStart(2,"0");
+ const m=Math.floor(W.t/60),sc2=Math.floor(W.t%60);s+="<br>시간 "+m+":"+String(sc2).padStart(2,"0");
  s+="<br>"+NAMES[myF]+" 영웅 Lv."+me.lvl+"  체력 "+Math.max(0,Math.round(me.hp))+"/"+Math.round(me.mhp)+(me.dead?"  (부활 대기 "+Math.ceil(me.rs)+"초)":"")+"<br>Q 폭발: "+(me.qcd>0?Math.ceil(me.qcd)+"초":"사용 가능");
  hud.innerHTML=s;if(W.msg!==lastMsg){lastMsg=W.msg;msgT=3}msg.textContent=msgT>0?W.msg:""}
 function frame(now){requestAnimationFrame(frame);try{const dt=Math.min(0.1,(now-last)/1000);last=now;if(!W)return;acc+=dt;let n=0;while(acc>=0.05&&n<4){stepGame(0.05);acc-=0.05;n++}msgT-=dt;
- sync();const me=W.me;const fx=me.dead?W.bld.find(b=>b.team===myF&&b.type==="castle"):me;const tx=fx.x*S,tz=fx.y*S;cam.position.set(tx,50,tz+42);cam.lookAt(tx,0,tz);
- for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.t+=dt;f.sp.position.y=6+f.t*5;f.sp.material.opacity=Math.max(0,1-f.t/0.9);if(f.t>0.9){scene.remove(f.sp);floaters.splice(i,1)}}
+ sync(dt);const me=W.me;const fx=me.dead?W.bld.find(b=>b.team===myF&&b.type==="castle"):me;const tx=fx.x*S,tz=fx.y*S;cam.position.set(tx,50,tz+42);cam.lookAt(tx,0,tz);sun.position.set(tx+40,90,tz+30);sun.target.position.set(tx,0,tz);
+ for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.t+=dt;f.sp.position.y=7+f.t*5;f.sp.material.opacity=Math.max(0,1-f.t/0.9);if(f.t>0.9){scene.remove(f.sp);floaters.splice(i,1)}}
  if(W.mark&&W.mark.t>0){W.mark.t-=dt;marker.visible=true;marker.position.set(W.mark.x*S,0.3,W.mark.y*S);marker.material.opacity=W.mark.t/0.6}else marker.visible=false;
  updHud();drawMM();
  if(W.winner!==null){const e=document.getElementById("end");e.style.display="flex";e.textContent=(W.winner===myF?"승리! ":NAMES[W.winner]+" 진영 승리 ")+"(R 키로 다시 시작)"}
  renderer.render(scene,cam)}catch(e){showErr(String(e&&e.stack||e).slice(0,200))}}
 addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
-start();window.__w={W:()=>W,WARC,start,cast:()=>WARC.castQ(W,W.me),mouse:()=>mouse,worldAt};requestAnimationFrame(frame);
+start();window.__w={W:()=>W,WARC,start,cast:()=>WARC.castQ(W,W.me),mouse:()=>mouse,worldAt,models:()=>Object.keys(LOAD).map(k=>[k,!!LOAD[k]])};requestAnimationFrame(frame);
 };
-main(THREE,makeWar3);
+main(THREE,GLTFLoader,SkeletonUtils,makeWar3).catch(e=>{document.getElementById("err").textContent="시작 실패: "+e});
 </script></body></html>
