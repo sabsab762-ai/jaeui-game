@@ -26,7 +26,7 @@ function step(G,dt,mx,my){
   for(const e of G.enemies){if(!targetable(G,e))continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;tgt=e}}
   if(u.heal&&G.hp<G.mhp&&Math.hypot(G.px-u.x,G.py-u.y)<160&&u.cd<=0){u.cd=1.5;G.hp=Math.min(G.mhp,G.hp+6)}
   else if(tgt&&bd<u.rng+10){if(u.cd<=0){u.cd=u.rate;tgt.hp-=u.dmg}}
-  else if(tgt&&bd<400){u.x+=(tgt.x-u.x)/bd*u.spd*dt;u.y+=(tgt.y-u.y)/bd*u.spd*dt}
+  else if(tgt&&bd<400&&Math.hypot(tgt.x-G.px,tgt.y-G.py)<260){u.x+=(tgt.x-u.x)/bd*u.spd*dt;u.y+=(tgt.y-u.y)/bd*u.spd*dt}
   else{const d=Math.hypot(G.px-u.x,G.py-u.y);if(d>90){u.x+=(G.px-u.x)/d*u.spd*dt;u.y+=(G.py-u.y)/d*u.spd*dt}}
  }
  G.troops=G.troops.filter(u=>u.hp>0&&!(u.life!==undefined&&u.life<=0));
