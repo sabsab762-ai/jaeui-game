@@ -1,15 +1,27 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>재의 기사 — 성화의 변경 (싱글 데모 v2)</title>
+<title>재의 기사 — 성화의 변경 (싱글 데모 v3)</title>
 <style>html,body{margin:0;background:#050409;color:#e8dcc4;font-family:'Malgun Gothic',sans-serif;overflow:hidden}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}canvas{background:#0b0a10;max-width:100vw;max-height:100vh}</style></head>
 <body><div id="wrap"><canvas id="c" width="960" height="600"></canvas></div>
 <script>
 function balance(C0){
  const C=Object.assign({},C0);
+ const DEM=[
+  {n:"오만의 루시펠",hp:430,dmg:18,spd:68,rng:75},
+  {n:"탐욕의 마몬",hp:380,dmg:15,spd:72,rng:70,xp:90},
+  {n:"질투의 레비아",hp:330,dmg:16,spd:105,rng:65},
+  {n:"분노의 사마엘",hp:360,dmg:24,spd:70,rng:70},
+  {n:"나태의 벨페고",hp:520,dmg:14,spd:40,rng:75},
+  {n:"폭식의 베엘제",hp:600,dmg:16,spd:55,rng:80},
+  {n:"환락의 아스모",hp:320,dmg:14,spd:75,rng:150}];
+ C.DEMONS=DEM;
  C.newG=(s,h)=>{const G=C0.newG(s,h);
+  G.enemies=G.enemies.filter(e=>!e.guard);
+  for(let i=0;i<7;i++){const d=DEM[i],a=i*Math.PI*2/7-Math.PI/2,x=C0.CENTER+Math.cos(a)*300,y=C0.CENTER+Math.sin(a)*300;
+   G.enemies.push({t:"boss",n:d.n,x:x,y:y,hx:x,hy:y,hp:d.hp,mhp:d.hp,dmg:d.dmg,spd:d.spd,cd:0,xp:d.xp||70,rng:d.rng,boss:true,stun:0,camp:-1,guard:true,demon:true})}
   for(const e of G.enemies){
    if(e.lord){e.hp=3500;e.mhp=3500;e.dmg=30;continue}
-   if(e.guard){e.hp=450;e.mhp=450;e.dmg=18;continue}
+   if(e.guard)continue;
    const sc=0.65+0.13*e.camp;e.hp*=sc*0.9;e.mhp=e.hp;e.dmg*=sc*0.7}
   G.hp+=30;G.mhp+=30;G.oil=14;
   for(let i=0;i<2;i++)G.troops.push({k:"gih",n:"수행 병사",hp:70,mhp:70,dmg:8,rate:0.8,spd:150,rng:60,x:G.px+20*i,y:G.py,cd:0,col:"#c9a227"});
