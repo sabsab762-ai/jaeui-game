@@ -1,5 +1,7 @@
+ if(G.hp<=0){G.hp=0;G.over=true}
+}
 return {newG,step,useSkill,recruit,capture,choose,lightAt,HEROES,TROOPS,REGIONS,MT,UP,WW,WH,CENTER,nearestE,targetable};
-})());
+}))());
 
 
 const S=0.1;
