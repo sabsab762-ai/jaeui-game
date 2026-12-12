@@ -159,20 +159,20 @@ return {newG,step,useSkill,recruit,capture,choose,lightAt,HEROES,TROOPS,REGIONS,
 
 const S=0.1;
 const THREE_=THREE;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x05040a);scene.fog=new THREE.FogExp2(0x05040a,0.016);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x05040a);scene.fog=new THREE.FogExp2(0x0a0912,0.006);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,0.5,500);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 document.getElementById("gl").appendChild(renderer.domElement);
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-scene.add(new THREE.AmbientLight(0x7078b0,0.65));
-const moon=new THREE.DirectionalLight(0x8899ff,0.55);moon.position.set(-30,60,20);scene.add(moon);
+scene.add(new THREE.AmbientLight(0x9098d0,1.5));
+const moon=new THREE.DirectionalLight(0xaabbff,1.1);moon.position.set(-30,60,20);scene.add(moon);
 function rng(seed){let a=seed;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const WS=C.WW*S;
 // 지형
 const gg=new THREE.PlaneGeometry(WS,WS,80,80);gg.rotateX(-Math.PI/2);gg.translate(WS/2,0,WS/2);
 {const pos=gg.attributes.position,col=new Float32Array(pos.count*3),r=rng(5);
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);const n=0.5+0.5*Math.sin(x*0.21)*Math.cos(z*0.17)+(r()-0.5)*0.25;const dc=Math.hypot(x-WS/2,z-WS/2);
-  let R=0.10+0.05*n,Gc=0.17+0.07*n,B=0.10+0.03*n;
+  let R=0.16+0.07*n,Gc=0.26+0.09*n,B=0.15+0.04*n;
   if(dc<28){const k=Math.max(0,1-dc/28);R=R*(1-k)+0.22*k;Gc=Gc*(1-k)+0.08*k;B=B*(1-k)+0.10*k}
   col[i*3]=R;col[i*3+1]=Gc;col[i*3+2]=B}
  gg.setAttribute("color",new THREE.BufferAttribute(col,3))}
@@ -189,7 +189,7 @@ function free(x,z){for(const k of keepOut){if(Math.hypot(x-k[0],z-k[1])<(k[0]===
  scene.add(rk)}
 // 라벨·막대
 function label(text,color,w){const c=document.createElement("canvas");c.width=512;c.height=96;const x=c.getContext("2d");x.font="bold 44px sans-serif";x.textAlign="center";x.fillStyle="rgba(0,0,0,.55)";x.fillRect(0,18,512,60);x.fillStyle=color||"#ffd9a0";x.fillText(text,256,64);
- const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));sp.scale.set(w||12,w?w*0.19:2.25,1);return sp}
+ const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));sp.scale.set(w||12,(w||12)*0.19,1);return sp}
 const matCache={};function M(c,e){const k=c+"|"+(e||0);if(!matCache[k])matCache[k]=new THREE.MeshLambertMaterial({color:c,emissive:e||0x000000});return matCache[k]}
 const G_={cyl:new THREE.CylinderGeometry(0.5,0.6,1.4,8),head:new THREE.SphereGeometry(0.4,10,8),limb:new THREE.CylinderGeometry(0.14,0.14,1,6),box:new THREE.BoxGeometry(1,1,1),cone:new THREE.ConeGeometry(0.5,1,6),sph:new THREE.SphereGeometry(0.5,10,8)};
 function mesh(g,m,x,y,z,sx,sy,sz){const o=new THREE.Mesh(g,m);o.position.set(x||0,y||0,z||0);if(sx)o.scale.set(sx,sy||sx,sz||sx);return o}
@@ -225,7 +225,7 @@ function mage(o){const g=new THREE.Group(),b=new THREE.Group();g.add(b);g.userDa
 const HC={teo:{cloth:0x5a4a3a,skin:0xe8c28a,weapon:"sword",lantern:1,cape:0x33261a},erin:{cloth:0xe8e8f0,skin:0xf0d0b0,weapon:"sword",shield:0xc9a227,cape:0xddddee},
  lars:{cloth:0x3a4a6a,skin:0xd8b890,weapon:"staff",glow:0xa0e0ff},balder:{cloth:0x7a2a2a,skin:0xe0b090,weapon:"axe",scale:1.15},
  serena:{cloth:0x2a6a3a,skin:0xf0dcc0,weapon:"bow",ears:1,cape:0x1d4a2a},kail:{cloth:0x5a6a8a,skin:0xe0c0a0,weapon:"spear",shield:0x7a7a8a}};
-function makeHero(id){const o=Object.assign({},HC[id]||HC.teo);const g=humanoid(o);g.scale.multiplyScalar(1.25);
+function makeHero(id){const o=Object.assign({},HC[id]||HC.teo);const g=humanoid(o);g.scale.multiplyScalar(1.7);
  const ring=new THREE.Mesh(new THREE.RingGeometry(1.1,1.3,32),new THREE.MeshBasicMaterial({color:0xffcf7a,transparent:true,opacity:0.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=0.1;g.add(ring);return g}
 function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)}
 const DEMC=[0xa02030,0xb08020,0x2a8a5a,0xc04010,0x4a4a7a,0x7a5a2a,0xc040a0];
@@ -241,7 +241,7 @@ function makeEnemy(e){let g;
  const bar=new THREE.Group();const bg=mesh(new THREE.PlaneGeometry(2,0.22),new THREE.MeshBasicMaterial({color:0x220000,depthTest:false}));
  const fgG=new THREE.PlaneGeometry(2,0.2);fgG.translate(1,0,0);const fg=mesh(fgG,new THREE.MeshBasicMaterial({color:0xee3333,depthTest:false}));fg.position.set(-1,0,0.01);bar.add(bg);bar.add(fg);
  bar.position.y=(e.lord?10.5:(e.demon?5.4:(e.boss?4.8:3.2)));bar.scale.setScalar(e.lord?3:(e.demon?1.6:1));g.add(bar);g.userData.bar=bar;g.userData.fg=fg;g.userData.top=bar.position.y;
- if(e.boss){const l=label(e.n,e.lord?"#ff8aa0":"#ffb0a0",8);l.position.y=bar.position.y+1.2;g.add(l);g.userData.lab=l}
+ if(e.boss){const l=label(e.n,e.lord?"#ff8aa0":"#ffb0a0",e.lord?9:5);l.position.y=bar.position.y+(e.lord?2.4:1.0);g.add(l);g.userData.lab=l}
  return g}
 function makeTroop(u){const o={cloth:parseInt((u.col||"#8cf").slice(1),16),skin:0xe0c0a0,scale:0.9,weapon:u.k==="gung"?"bow":(u.k==="chang"?"spear":(u.k==="sik"||u.k==="sum"?"staff":"sword")),shield:u.k==="chang"?0x8a8a9a:0};
  if(u.k==="geurim"){o.cloth=0x3a2a5a;o.eye=0xc080ff}
@@ -258,7 +258,7 @@ const castle=new THREE.Group();castle.position.set(WS/2,0,WS/2);scene.add(castle
  for(let i=0;i<6;i++)castle.add(mesh(G_.box,red,Math.sin(i)*2.4,9+((i%3)*2.6),3.6,0.6,1.2,0.2));
  castle.add(mesh(G_.box,M(0x10080c),0,2,8.1,4,4,0.3));
  const L=new THREE.PointLight(0xff2040,3,45);L.position.set(0,12,0);castle.add(L);
- const lb=label("마왕성","#ff8aa0",16);lb.position.set(0,24,0);castle.add(lb)}
+ const lb=label("마왕성","#ff8aa0",10);lb.position.set(0,24,0);castle.add(lb)}
 // 거점 성
 const campG=[];
 for(const c of C.REGIONS){const g=new THREE.Group();g.position.set(c.x*S,0,c.y*S);scene.add(g);
@@ -266,12 +266,12 @@ for(const c of C.REGIONS){const g=new THREE.Group();g.position.set(c.x*S,0,c.y*S
  g.add(mesh(new THREE.CylinderGeometry(1.1,1.4,2,8),M(0x3a3a46),0,1,0));
  const fl=mesh(G_.sph,M(0xff9020,0xff7010),0,3,0,1.4,2,1.4);fl.visible=false;g.add(fl);
  const L=new THREE.PointLight(0xffa040,0,36);L.position.set(0,5,0);g.add(L);
- const lb=label(c.n,"#ffb0a0",11);lb.position.set(0,9,0);g.add(lb);
+ const lb=label(c.n,"#ffb0a0",7);lb.position.set(0,9,0);g.add(lb);
  campG.push({g:g,fl:fl,L:L,lb:lb,c:c,lit:false})}
 // 시작 화로
 {const g=new THREE.Group();g.position.set(40,0,160);scene.add(g);g.add(mesh(new THREE.CylinderGeometry(1.2,1.6,2.4,8),M(0x4a3a2a),0,1.2,0));g.add(mesh(G_.sph,M(0xff9020,0xff7010),0,3,0,1.5,2.2,1.5));
- const L=new THREE.PointLight(0xffa040,2.5,30);L.position.set(0,5,0);g.add(L);const lb=label("성화 가장자리","#ffd9a0",11);lb.position.set(0,8,0);g.add(lb)}
-const heroLight=new THREE.PointLight(0xffd9a0,1.8,26);scene.add(heroLight);
+ const L=new THREE.PointLight(0xffa040,2.5,30);L.position.set(0,5,0);g.add(L);const lb=label("성화 가장자리","#ffd9a0",7);lb.position.set(0,8,0);g.add(lb)}
+const heroLight=new THREE.PointLight(0xffd9a0,3.2,34);scene.add(heroLight);
 const lampLights=[];
 // 상태
 let G=null,screen="select",heroMesh=null,keys={},msgT=0,lastMsg="";
@@ -279,7 +279,7 @@ const eMesh=new Map(),tMesh=new Map(),fMesh=new Map();
 function clearAll(){for(const m of eMesh.values())scene.remove(m);for(const m of tMesh.values())scene.remove(m);for(const m of fMesh.values())scene.remove(m);eMesh.clear();tMesh.clear();fMesh.clear();
  if(heroMesh)scene.remove(heroMesh);for(const l of lampLights)scene.remove(l);lampLights.length=0;for(const c of campG){c.lit=false;c.fl.visible=false;c.L.intensity=0}}
 function start(i){clearAll();G=C.newG(Date.now()%100000,C.HEROES[i].id);heroMesh=makeHero(C.HEROES[i].id);scene.add(heroMesh);screen="play";lastMsg="";G.msg="성 5곳을 점령하고 마왕성으로!";
- document.getElementById("sel").style.display="none";document.getElementById("end").style.display="none";camera.position.set(G.px*S,34,G.py*S+26)}
+ document.getElementById("sel").style.display="none";document.getElementById("end").style.display="none";camera.position.set(G.px*S,24,G.py*S+19)}
 // DOM
 const sel=document.getElementById("sel");
 sel.innerHTML="<h2>영웅을 고르세요</h2><div id='cards'></div>";
@@ -321,13 +321,13 @@ function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;if(msg
   const hx=G.px*S,hz=G.py*S;heroMesh.position.set(hx,0,hz);heroLight.position.set(hx,6,hz);
   {const dx=mx,dz=my;let mv=false;if(dx||dz){const ty=Math.atan2(dx,dz);let d=ty-heroMesh.rotation.y;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;heroMesh.rotation.y+=d*0.3;mv=true}
    heroMesh.userData.body.position.y=mv?Math.abs(Math.sin(T*10))*0.25:0}
-  camera.position.x+=(hx-camera.position.x)*0.12;camera.position.z+=(hz+26-camera.position.z)*0.12;camera.position.y=34;camera.lookAt(camera.position.x,0,camera.position.z-26);
-  syncPool(eMesh,G.enemies,makeEnemy,(e,m)=>{const x=e.x*S,z=e.y*S;m.position.set(x,0,z);face(m,x,z,T);const r=Math.max(0,e.hp/e.mhp);m.userData.fg.scale.x=r;m.userData.bar.quaternion.copy(camera.quaternion);
+  camera.position.x+=(hx-camera.position.x)*0.12;camera.position.z+=(hz+19-camera.position.z)*0.12;camera.position.y=24;camera.lookAt(camera.position.x,1,camera.position.z-18);
+  syncPool(eMesh,G.enemies,makeEnemy,(e,m)=>{const x=e.x*S,z=e.y*S;m.position.set(x,0,z);face(m,x,z,T);const r=Math.max(0,e.hp/e.mhp);m.userData.fg.scale.x=r;{const pq=new THREE.Quaternion();m.getWorldQuaternion(pq);pq.invert();m.userData.bar.quaternion.copy(pq.multiply(camera.quaternion))}
    if(m.userData.lab){const ward=e.ward;m.userData.lab.material.opacity=ward?0.7:1}},seenE);
   syncPool(tMesh,G.troops,makeTroop,(u,m)=>{const x=u.x*S,z=u.y*S;m.position.set(x,0,z);face(m,x,z,T)},seenT);
   syncPool(fMesh,G.fx,f=>{const r=new THREE.Mesh(new THREE.RingGeometry(0.85,1,48),new THREE.MeshBasicMaterial({color:new THREE.Color(f.c),transparent:true,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=0.3;r.scale.setScalar(f.r*S);return r},(f,m)=>{m.position.x=f.x*S;m.position.z=f.y*S;m.material.opacity=Math.max(0,Math.min(1,f.t*2))},seenF);
   for(let i=0;i<G.camps.length;i++){const c=G.camps[i],cg=campG[i];if(c.lit&&!cg.lit){cg.lit=true;cg.fl.visible=true;cg.L.intensity=3}if(cg.fl.visible)cg.fl.scale.y=2+Math.sin(T*8+i)*0.3}
-  while(lampLights.length<G.lamps.length){const l=G.lamps[lampLights.length];const L=new THREE.PointLight(0xffa040,1.6,l.r*S*1.5);L.position.set(l.x*S,7,l.y*S);scene.add(L);lampLights.push(L)}
+  while(lampLights.length<G.lamps.length){const l=G.lamps[lampLights.length];const L=new THREE.PointLight(0xffa040,2.6,l.r*S*1.6);L.position.set(l.x*S,7,l.y*S);scene.add(L);lampLights.push(L)}
   if(!G.over&&!G.won)renderHud();else renderHud()}
  else{camera.position.set(WS/2+Math.sin(T*0.15)*60,40,WS/2+Math.cos(T*0.15)*60+30);camera.lookAt(WS/2,0,WS/2)}
  renderer.render(scene,camera);requestAnimationFrame(loop)}
