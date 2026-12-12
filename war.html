@@ -97,8 +97,8 @@ const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.5,400);
 scene.add(new THREE.HemisphereLight(0xcfdcff,0x3a3020,1.0));
 const sun=new THREE.DirectionalLight(0xfff1d6,1.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-70;sc.right=70;sc.top=70;sc.bottom=-70;sc.near=1;sc.far=300;sun.shadow.bias=-0.0006;scene.add(sun,sun.target);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(SZ,SZ,288,288),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true}));ground.rotation.x=-Math.PI/2;ground.position.set(SZ/2,0,SZ/2);ground.receiveShadow=true;
-{const p=ground.geometry.attributes.position,cols=[];const c=new THREE.Color();for(let i=0;i<p.count;i++){const x=p.getX(i)+SZ/2,z=SZ/2-p.getY(i);const hh=H(x,z);p.setZ(i,hh);const sl=Math.abs(H(x+1.5,z)-hh)+Math.abs(H(x,z+1.5)-hh);const n=Math.sin(x*0.31+z*0.23)*0.5+Math.sin(x*0.07)*Math.cos(z*0.06);
- const rock=Math.min(1,sl*1.1),hi=Math.min(1,hh/14);c.setHSL(0.27-hi*0.12-rock*0.12+n*0.01,0.4-rock*0.2,0.18+hi*0.14+rock*0.12+n*0.015);cols.push(c.r,c.g,c.b)}
+{const p=ground.geometry.attributes.position,cols=[];const c=new THREE.Color(),DIRT=new THREE.Color().setHSL(0.09,0.3,0.27),ROCKC=new THREE.Color().setHSL(0.08,0.05,0.4);for(let i=0;i<p.count;i++){const x=p.getX(i)+SZ/2,z=SZ/2-p.getY(i);const hh=H(x,z);p.setZ(i,hh);const sl=Math.abs(H(x+1.5,z)-hh)+Math.abs(H(x,z+1.5)-hh);const n=Math.sin(x*0.31+z*0.23)*0.5+Math.sin(x*0.07)*Math.cos(z*0.06);
+ const rock=Math.min(1,sl*1.1),hi=Math.min(1,hh/14);c.setHSL(0.27+n*0.008,0.42,0.19+n*0.02);c.lerp(DIRT,Math.min(1,hi*0.9));c.lerp(ROCKC,Math.min(1,rock*1.2));cols.push(c.r,c.g,c.b)}
  ground.geometry.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));ground.geometry.computeVertexNormals()}
 scene.add(ground);
 const PHI=Math.atan2(40,33);
