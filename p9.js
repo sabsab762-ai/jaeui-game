@@ -17,3 +17,4 @@ addEventListener("mousemove",()=>{moved=true});
 addEventListener("keydown",()=>{if(!moved&&G)mouseW={x:G.px,y:G.py}},true);
 const miniGo2=e=>{if(screen!=="play"||!G)return;const r=document.getElementById("mini").getBoundingClientRect();order={x:(e.clientX-r.left)/r.width*C.WW,y:(e.clientY-r.top)/r.height*C.WH,tg:null};marker.material.color.set(0x60ff80)};
 for(const ev of ["pointerdown","click"])document.getElementById("mini").addEventListener(ev,miniGo2);
+window.__dbg={C:C,g:()=>G,cast:cast,ord:()=>order,mw:()=>mouseW};addEventListener("error",e=>{window.__err=(window.__err||"")+"|"+e.message});
