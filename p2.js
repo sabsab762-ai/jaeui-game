@@ -13,7 +13,7 @@ function targetable(G,e){return !(e.lord&&G.enemies.some(o=>o.guard))}
 function nearestE(G,x,y,R){let b=null,bd=R||1e9;for(const e of G.enemies){if(!targetable(G,e))continue;const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=e}}return b}
 function aoe(G,x,y,rad,v){let n=0;for(const e of G.enemies){if(!targetable(G,e))continue;if(Math.hypot(e.x-x,e.y-y)<rad){e.hp-=v;n++}}G.fx.push({t:0.4,x:x,y:y,r:rad,c:"#ffd27a"});return n}
 function useSkill(G,slot,ax,ay){
- if(G.over||G.won||G.pick)return false;const sk=G.hero[slot];if(!sk||!sk.cd)return false;
+ if(G.over||G.won||G.pick||G.dead)return false;const sk=G.hero[slot];if(!sk||!sk.cd)return false;
  if(G.cds[slot]>0)return false;if(slot==="r"&&G.lvl<5)return false;
  const AX=(ax===undefined?G.px:ax),AY=(ay===undefined?G.py:ay);
  const pw=1+G.lvl*0.12,ty=sk.type;let ok=true;
