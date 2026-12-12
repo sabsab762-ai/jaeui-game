@@ -31,7 +31,7 @@ for(const c of C.REGIONS){const g=new THREE.Group();g.position.set(c.x*S,0,c.y*S
  const lb=label(c.n,"#ffb0a0",7);lb.position.set(0,9,0);g.add(lb);
  campG.push({g:g,fl:fl,L:L,lb:lb,c:c,lit:false})}
 // 시작 화로
-{const g=new THREE.Group();g.position.set(40,0,160);scene.add(g);g.add(mesh(new THREE.CylinderGeometry(1.2,1.6,2.4,8),M(0x4a3a2a),0,1.2,0));g.add(mesh(G_.sph,M(0xff9020,0xff7010),0,3,0,1.5,2.2,1.5));
+{const g=new THREE.Group();g.position.set(20,0,160);scene.add(g);g.add(mesh(new THREE.CylinderGeometry(1.2,1.6,2.4,8),M(0x4a3a2a),0,1.2,0));g.add(mesh(G_.sph,M(0xff9020,0xff7010),0,3,0,1.5,2.2,1.5));
  const L=new THREE.PointLight(0xffa040,2.5,30);L.position.set(0,5,0);g.add(L);const lb=label("성화 가장자리","#ffd9a0",7);lb.position.set(0,8,0);g.add(lb)}
 const heroLight=new THREE.PointLight(0xffd9a0,3.2,34);scene.add(heroLight);
 const lampLights=[];
