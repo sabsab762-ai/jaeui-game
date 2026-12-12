@@ -1,10 +1,10 @@
   if(G.oil<c.cost){G.msg="기름이 모자라 ("+c.cost+")";return false}
   G.oil-=c.cost;c.lit=true;G.lamps.push({x:c.x,y:c.y,r:230*(1+G.lampB)});G.msg=c.n+" 점령! 해금: "+TROOPS[c.troop].n;return true}
  return false}
-function levelUp(G){G.lvl++;G.xp-=G.need;G.need=Math.round(G.need*1.3);G.mhp+=6;const o=UP.slice(),p=[];for(let i=0;i<3;i++)p.push(o.splice(Math.floor(G.r()*o.length),1)[0]);G.pick=p}
+function levelUp(G){if(G.lvl>=18){G.xp=0;return}G.lvl++;G.xp-=G.need;G.need=Math.round(G.need*1.18);G.mhp+=6;const o=UP.slice(),p=[];for(let i=0;i<3;i++)p.push(o.splice(Math.floor(G.r()*o.length),1)[0]);G.pick=p}
 function choose(G,i){if(!G.pick)return;const u=G.pick[i];if(!u)return;
  if(u.id==="atk")G.dmg*=1.2;else if(u.id==="rate")G.rate/=1.12;else if(u.id==="spd")G.spd*=1.1;else if(u.id==="hp"){G.mhp+=30;G.hp=Math.min(G.mhp,G.hp+40)}else if(u.id==="oil")G.oilB+=1;else if(u.id==="lamp")G.lampB+=0.15;
- G.pick=null;if(G.xp>=G.need)levelUp(G)}
+ G.pick=null;if(G.xp>=G.need&&G.lvl<18)levelUp(G)}
 function step(G,dt,mx,my){
  if(G.over||G.won||G.pick)return;
  G.t+=dt;if(mx||my)G.face=Math.atan2(my,mx);
@@ -12,7 +12,7 @@ function step(G,dt,mx,my){
  for(const f of G.fx)f.t-=dt;G.fx=G.fx.filter(f=>f.t>0);
  const tf=G.ult>0&&G.hero.r.type==="transform";
  if(G.ult>0){G.ult-=dt;if(G.stormDmg){const k=Math.floor(G.t*4);if(k!==G.lastStorm){G.lastStorm=k;aoe(G,G.px,G.py,220,G.stormDmg)}}if(G.ult<=0)G.stormDmg=0}
- const m=Math.hypot(mx,my);if(m>0){const s=G.spd*(tf?1.3:1);G.px+=mx/m*s*dt;G.py+=my/m*s*dt}
+ const m=G.dead?0:Math.hypot(mx,my);if(m>0){const s=G.spd*(tf?1.3:1);G.px+=mx/m*s*dt;G.py+=my/m*s*dt}
  G.px=Math.max(10,Math.min(WW-10,G.px));G.py=Math.max(10,Math.min(WH-10,G.py));
  if(lightAt(G,G.px,G.py))G.hp=Math.min(G.mhp,G.hp+3*dt);
  G.inc+=dt*G.camps.filter(c=>c.lit).length;if(G.inc>=8){G.oil+=Math.floor(G.inc/8);G.inc%=8}
@@ -37,7 +37,7 @@ function step(G,dt,mx,my){
   if(e.stun>0){e.stun-=dt;continue}
   e.cd-=dt;let tgt=null,td=1e9;
   for(const u of G.troops){const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<td){td=d;tgt=u}}
-  const dp=Math.hypot(G.px-e.x,G.py-e.y);if(dp<td){td=dp;tgt=null}
+  const dp=G.dead?1e9:Math.hypot(G.px-e.x,G.py-e.y);if(dp<td){td=dp;tgt=null}
   const isP=tgt===null;
   if(td<280){const tx=isP?G.px:tgt.x,ty=isP?G.py:tgt.y;
    if(td>e.rng){if(td>18){e.x+=(tx-e.x)/td*e.spd*dt;e.y+=(ty-e.y)/td*e.spd*dt}}
@@ -45,13 +45,13 @@ function step(G,dt,mx,my){
   else{const hx=e.raid?G.lamps[G.lamps.length-1].x:e.hx,hy=e.raid?G.lamps[G.lamps.length-1].y:e.hy;const hd=Math.hypot(hx-e.x,hy-e.y);if(hd>6){e.x+=(hx-e.x)/hd*e.spd*0.5*dt;e.y+=(hy-e.y)/hd*e.spd*0.5*dt}}
  }
  G.atkCd-=dt;
- if(G.atkCd<=0){const t=nearestE(G,G.px,G.py,G.rng);
+ if(G.atkCd<=0&&!G.dead){const t=nearestE(G,G.px,G.py,G.rng);
   if(t){G.atkCd=G.rate*(tf?0.6:1);let v=G.dmg*(tf?2:1);const p=G.hero.e.p;
    if(p==="crit"&&G.r()<0.2)v*=2;if(p==="rage"&&G.hp<G.mhp*0.5)v*=1.3;if(G.ult>0&&G.hero.r.type==="whirl")v*=1.5;
    t.hp-=v;G.fx.push({t:0.15,x:t.x,y:t.y,r:0,c:"#fff",shot:1,fx:G.px,fy:G.py});
    if(p==="lifesteal")G.hp=Math.min(G.mhp,G.hp+v*0.15)}}
  const alive=[];for(const e of G.enemies){if(e.hp>0)alive.push(e);else{G.kills++;G.xp+=e.xp;G.oil+=(e.boss?4:1)+G.oilB;if(e.lord)G.won=true}}
  G.enemies=alive;
- if(G.xp>=G.need&&!G.pick)levelUp(G);
+ if(G.xp>=G.need&&!G.pick&&G.lvl<18)levelUp(G);
  G.waveT-=dt;
  if(G.waveT<=0){G.waveT=45;const n=2+Math.floor(G.t/90);for(let i=0;i<n;i++){const a=G.r()*6.283;G.enemies.push({t:"shadow",n:"침공 마족",x:CENTER+Math.cos(a)*120,y:CENTER+Math.sin(a)*120,hx:CENTER,hy:CENTER,hp:30,mhp:30,dmg:8,spd:60,cd:0,xp:6,rng:50,boss:false,stun:0,camp:-1,raid:true})}}
