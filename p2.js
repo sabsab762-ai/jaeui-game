@@ -1,7 +1,7 @@
 const UP=[{id:"atk",n:"검 갈기",d:"공격력 +20%"},{id:"rate",n:"숨 고르기",d:"공속 +12%"},{id:"spd",n:"가벼운 발",d:"이속 +10%"},{id:"hp",n:"굳은살",d:"최대 체력 +30, 회복"},{id:"oil",n:"전리품 수색",d:"처치 기름 +1"},{id:"lamp",n:"심지 개량",d:"등불 빛 +15%"}];
 function newG(seed,heroId){
  const r=mul(seed||1);const H=HEROES.find(h=>h.id===heroId)||HEROES[0];
- const G={r:r,hero:H,t:0,px:400,py:CENTER,face:0,hp:H.hp,mhp:H.hp,dmg:H.dmg,rate:H.rate,spd:H.spd,rng:H.rng,lvl:1,xp:0,need:20,oil:12,oilB:0,lampB:0,pick:null,over:false,won:false,kills:0,inc:0,msg:"",cds:{q:0,w:0,r:0},ult:0,fx:[],troops:[],enemies:[],camps:[],lamps:[{x:400,y:CENTER,r:240}],waveT:45,atkCd:0,guards:4};
+ const G={r:r,hero:H,t:0,px:200,py:CENTER,face:0,hp:H.hp,mhp:H.hp,dmg:H.dmg,rate:H.rate,spd:H.spd,rng:H.rng,lvl:1,xp:0,need:20,oil:12,oilB:0,lampB:0,pick:null,over:false,won:false,kills:0,inc:0,msg:"",cds:{q:0,w:0,r:0},ult:0,fx:[],troops:[],enemies:[],camps:[],lamps:[{x:200,y:CENTER,r:240}],waveT:45,atkCd:0,guards:4};
  for(const R of REGIONS){
   G.camps.push({id:R.id,n:R.n,x:R.x,y:R.y,lit:false,troop:R.troop,cost:6+R.id*2});
   const add=(t,c)=>{for(let k=0;k<c;k++){const a=r()*6.283,d=30+r()*90,m=MT[t];G.enemies.push({t:t,x:R.x+Math.cos(a)*d,y:R.y+Math.sin(a)*d,hx:R.x,hy:R.y,hp:m.hp,mhp:m.hp,dmg:m.dmg,spd:m.spd,camp:R.id,cd:0,xp:m.xp,rng:50,boss:false,stun:0})}};
