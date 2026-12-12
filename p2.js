@@ -1,7 +1,4 @@
-const UP=[{id:"atk",n:"검 갈기",d:"공격력 +20%"},{id:"rate",n:"숨 고르기",d:"공속 +12%"},{id:"spd",n:"가벼운 발",d:"이속 +10%"},{id:"hp",n:"굳은살",d:"최대 체력 +30, 회복"},{id:"oil",n:"전리품 수색",d:"처치 기름 +1"},{id:"lamp",n:"심지 개량",d:"등불 빛 +15%"}];
-function newG(seed,heroId){
- const r=mul(seed||1);const H=HEROES.find(h=>h.id===heroId)||HEROES[0];
- const G={r:r,hero:H,t:0,px:200,py:CENTER,face:0,hp:H.hp,mhp:H.hp,dmg:H.dmg,rate:H.rate,spd:H.spd,rng:H.rng,lvl:1,xp:0,need:20,oil:12,oilB:0,lampB:0,pick:null,over:false,won:false,kills:0,inc:0,msg:"",cds:{q:0,w:0,r:0},ult:0,fx:[],troops:[],enemies:[],camps:[],lamps:[{x:200,y:CENTER,r:240}],waveT:45,atkCd:0,guards:4};
+ const G={r:r,hero:H,t:0,px:200,py:CENTER,face:0,hp:H.hp,mhp:H.hp,dmg:H.dmg,rate:H.rate,spd:H.spd,rng:H.rng,lvl:1,xp:0,need:20,oil:12,oilB:0,lampB:0,pick:null,over:false,won:false,kills:0,inc:0,msg:"",cds:{q:0,w:0,r:0},ult:0,fx:[],troops:[],enemies:[],camps:[],lamps:[{x:200,y:CENTER,r:240}],waveT:45,atkCd:0,guards:4,twCd:0};
  for(const R of REGIONS){
   G.camps.push({id:R.id,n:R.n,x:R.x,y:R.y,lit:false,troop:R.troop,cost:6+R.id*2});
   const add=(t,c)=>{for(let k=0;k<c;k++){const a=r()*6.283,d=30+r()*90,m=MT[t];G.enemies.push({t:t,x:R.x+Math.cos(a)*d,y:R.y+Math.sin(a)*d,hx:R.x,hy:R.y,hp:m.hp,mhp:m.hp,dmg:m.dmg,spd:m.spd,camp:R.id,cd:0,xp:m.xp,rng:50,boss:false,stun:0})}};
@@ -15,16 +12,17 @@ function lightAt(G,x,y){for(const l of G.lamps){if(Math.hypot(x-l.x,y-l.y)<l.r)r
 function targetable(G,e){return !(e.lord&&G.enemies.some(o=>o.guard))}
 function nearestE(G,x,y,R){let b=null,bd=R||1e9;for(const e of G.enemies){if(!targetable(G,e))continue;const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;b=e}}return b}
 function aoe(G,x,y,rad,v){let n=0;for(const e of G.enemies){if(!targetable(G,e))continue;if(Math.hypot(e.x-x,e.y-y)<rad){e.hp-=v;n++}}G.fx.push({t:0.4,x:x,y:y,r:rad,c:"#ffd27a"});return n}
-function useSkill(G,slot){
+function useSkill(G,slot,ax,ay){
  if(G.over||G.won||G.pick)return false;const sk=G.hero[slot];if(!sk||!sk.cd)return false;
  if(G.cds[slot]>0)return false;if(slot==="r"&&G.lvl<5)return false;
+ const AX=(ax===undefined?G.px:ax),AY=(ay===undefined?G.py:ay);
  const pw=1+G.lvl*0.12,ty=sk.type;let ok=true;
- if(ty==="strike"){const t=nearestE(G,G.px,G.py,180);if(t)aoe(G,t.x,t.y,90,G.dmg*2.2*pw);else ok=false}
- else if(ty==="bolt"){const t=nearestE(G,G.px,G.py,400);if(t){t.hp-=G.dmg*3*pw;aoe(G,t.x,t.y,60,G.dmg*pw)}else ok=false}
+ if(ty==="strike"){aoe(G,AX,AY,95,G.dmg*2.2*pw)}
+ else if(ty==="bolt"){const t=nearestE(G,AX,AY,400);if(t){t.hp-=G.dmg*3*pw;aoe(G,t.x,t.y,60,G.dmg*pw);G.fx.push({t:0.2,x:t.x,y:t.y,r:60,c:"#8cf",shot:1,fx:G.px,fy:G.py})}else ok=false}
  else if(ty==="shock")aoe(G,G.px,G.py,150,G.dmg*1.8*pw);
- else if(ty==="dash"){const t=nearestE(G,G.px,G.py,300);if(t){G.px=t.x;G.py=t.y;aoe(G,G.px,G.py,110,G.dmg*1.6*pw)}else{G.px+=Math.cos(G.face)*160;G.py+=Math.sin(G.face)*160;aoe(G,G.px,G.py,100,G.dmg*pw)}}
+ else if(ty==="dash"){const t=nearestE(G,AX,AY,300);if(t){G.px=t.x;G.py=t.y;aoe(G,G.px,G.py,110,G.dmg*1.6*pw)}else{const d=Math.hypot(AX-G.px,AY-G.py)||1,st=Math.min(d,170);G.px+=(AX-G.px)/d*st;G.py+=(AY-G.py)/d*st;aoe(G,G.px,G.py,100,G.dmg*pw)}}
  else if(ty==="heal"){G.hp=Math.min(G.mhp,G.hp+40*pw);for(const u of G.troops)u.hp=Math.min(u.mhp,u.hp+25*pw);G.fx.push({t:0.6,x:G.px,y:G.py,r:130,c:"#7f7"})}
- else if(ty==="stun"){const t=nearestE(G,G.px,G.py,250);if(t){t.stun=2.5;t.hp-=G.dmg*pw}else ok=false}
+ else if(ty==="stun"){const t=nearestE(G,AX,AY,250);if(t){t.stun=2.5;t.hp-=G.dmg*pw;G.fx.push({t:0.3,x:t.x,y:t.y,r:60,c:"#ff0",shot:1,fx:G.px,fy:G.py})}else ok=false}
  else if(ty==="summon"){for(let i=0;i<2;i++)G.troops.push({k:"sum",n:"불멸의 귀인",hp:40,mhp:40,dmg:8,rate:0.7,spd:130,rng:60,x:G.px+G.r()*40,y:G.py+G.r()*40,cd:0,life:20,col:"#adf"})}
  else if(ty==="warcry"){G.hp=Math.min(G.mhp,G.hp+20);for(const e of G.enemies){if(Math.hypot(e.x-G.px,e.y-G.py)<200)e.stun=Math.max(e.stun||0,1)}G.fx.push({t:0.5,x:G.px,y:G.py,r:200,c:"#fa4"})}
  else if(ty==="transform")G.ult=8;
@@ -35,3 +33,7 @@ function useSkill(G,slot){
  if(ok)G.cds[slot]=sk.cd;return ok}
 function recruit(G,id){const c=G.camps.find(k=>k.id===id);if(!c||!c.lit)return false;if(G.troops.length>=8){G.msg="병력은 최대 8명";return false}
  const T=TROOPS[c.troop];if(G.oil<T.cost){G.msg="기름이 모자라 ("+T.cost+")";return false}
+ G.oil-=T.cost;G.troops.push({k:c.troop,n:T.n,hp:T.hp,mhp:T.hp,dmg:T.dmg,rate:T.rate,spd:T.spd,rng:T.rng,x:c.x,y:c.y,cd:0,col:T.col,heal:c.troop==="sik"});return true}
+function capture(G){if(G.over||G.won||G.pick)return false;
+ for(const c of G.camps){if(c.lit||Math.hypot(G.px-c.x,G.py-c.y)>150)continue;
+  if(G.enemies.some(e=>e.camp===c.id)){G.msg="적이 아직 남아 있어";return false}
