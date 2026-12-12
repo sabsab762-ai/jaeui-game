@@ -26,7 +26,7 @@ function balance(C0){
   if(lord&&!G.camps.every(c=>c.lit)){lord.hp=lord.mhp;lord.ward=true}else if(lord)lord.ward=false;
   C0.step(G,dt,mx,my)};
  return C}
-const C=balance((function makeCore2(){
+const C=balance(((function makeCore2(){
 const WW=3200,WH=3200,CENTER=1600;
 function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const HEROES=[
@@ -44,3 +44,6 @@ const REGIONS=[
 {id:3,n:"봉화 곶",x:2600,y:2600,troop:"gung",boss:{n:"재의 하피",hp:240,dmg:13,spd:110,rng:60},m:{wolf:4,skel:3}},
 {id:4,n:"은빛 수도원",x:600,y:1600,troop:"sik",boss:{n:"타락한 수도사",hp:280,dmg:15,spd:70,rng:70},m:{skel:5,shadow:2}}];
 const MT={gob:{n:"고블린",hp:20,dmg:5,spd:62,xp:5,col:"#6a8f3a",sz:9},wolf:{n:"서리 늑대",hp:26,dmg:7,spd:95,xp:6,col:"#7ab",sz:10},skel:{n:"스켈레톤",hp:32,dmg:8,spd:50,xp:6,col:"#d8d4c4",sz:10},orc:{n:"오크",hp:58,dmg:12,spd:54,xp:9,col:"#4d6b3a",sz:13},shadow:{n:"그림자",hp:38,dmg:10,spd:70,xp:9,col:"#6a4a9a",sz:11}};
+const UP=[{id:"atk",n:"검 갈기",d:"공격력 +20%"},{id:"rate",n:"숨 고르기",d:"공속 +12%"},{id:"spd",n:"가벼운 발",d:"이속 +10%"},{id:"hp",n:"굳은살",d:"최대 체력 +30, 회복"},{id:"oil",n:"전리품 수색",d:"처치 기름 +1"},{id:"lamp",n:"심지 개량",d:"등불 빛 +15%"}];
+function newG(seed,heroId){
+ const r=mul(seed||1);const H=HEROES.find(h=>h.id===heroId)||HEROES[0];
