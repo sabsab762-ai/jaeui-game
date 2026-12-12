@@ -1,0 +1,141 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>재의 기사 — 3진영 기지전</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b0f14;overflow:hidden;font-family:sans-serif;color:#eee}canvas{display:block}#hud{position:fixed;left:10px;top:10px;font-size:14px;line-height:1.5;background:rgba(0,0,0,.45);padding:8px 12px;border-radius:8px}#msg{position:fixed;left:0;right:0;top:12%;text-align:center;font-size:26px;font-weight:bold;text-shadow:0 0 6px #000}#mm{position:fixed;right:10px;bottom:10px;width:180px;height:180px;border:2px solid #556;border-radius:6px}#err{position:fixed;left:10px;bottom:10px;color:#f66;font-size:12px;max-width:50%}#end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:34px;background:rgba(0,0,0,.55)}#help{position:fixed;left:10px;bottom:40px;font-size:12px;opacity:.7}</style></head><body><div id="hud"></div><div id="msg"></div><canvas id="mm" width="180" height="180"></canvas><div id="err"></div><div id="end"></div><div id="help">우클릭: 이동/공격 · Q 또는 좌클릭: 폭발 · S: 정지 · R: 다시 · 미니맵 클릭: 이동</div>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+function makeWar3(){
+const POS=[[500,2500],[2700,2500],[1600,595]],CEN=[1600,1865];
+const FAC=[
+ {id:0,name:"인간",col:0x4a7bd1,hero:{hp:535,dmg:35,spd:150,rng:70,aoe:1.0},troop:{hp:92.6,dmg:9.26,spd:95,rng:40}},
+ {id:1,name:"엘프",col:0x3fae5a,hero:{hp:455,dmg:38.1,spd:165,rng:260,aoe:0.9},troop:{hp:74.1,dmg:10.6,spd:100,rng:200}},
+ {id:2,name:"오크",col:0xc4572b,hero:{hp:588,dmg:33.3,spd:140,rng:70,aoe:1.0},troop:{hp:107.8,dmg:9.8,spd:90,rng:40}}];
+function rngf(s){let a=s>>>0||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function newW(seed,o){o=o||{};const pm=o.pm||[0,1,2];const W={t:0,r:rngf(seed),teams:[],heroes:[],troops:[],bld:[],winner:null,log:[],cap:o.cap||1500,msg:""};
+ FAC.forEach(f=>{W.teams.push({id:f.id,alive:true,kills:0});const hx=POS[pm[f.id]][0],hy=POS[pm[f.id]][1];const cx=CEN[0]-hx,cy=CEN[1]-hy,cl=Math.hypot(cx,cy);const ux=cx/cl,uy=cy/cl;
+  W.bld.push({team:f.id,type:"castle",x:hx,y:hy,hp:3200,mhp:3200,dmg:22,rng:380,cd:0,r:90});
+  W.bld.push({team:f.id,type:"barracks",x:hx-uy*160,y:hy+ux*160,hp:1600,mhp:1600,dmg:0,rng:0,cd:0,sp:W.r()*12,r:60});
+  for(let k=0;k<2;k++){const s=k?1:-1;W.bld.push({team:f.id,type:"tower",x:hx+ux*320+(-uy)*s*180,y:hy+uy*320+ux*s*180,hp:1300,mhp:1300,dmg:16,rng:340,cd:0,r:40})}
+  for(let k=0;k<3;k++){const h=f.hero;W.heroes.push({team:f.id,kind:"hero",x:hx+k*40+(W.r()-.5)*300,y:hy-40+k*40+(W.r()-.5)*300,hp:h.hp,mhp:h.hp,dmg:h.dmg*(0.93+W.r()*0.14),spd:h.spd*(0.9+W.r()*0.2),rng:h.rng,cd:0,qcd:W.r()*6,lvl:1,xp:0,dead:false,rs:0,hx:hx,hy:hy,aoe:h.aoe})}
+ });
+ if(o.player!==undefined){const h=W.heroes.find(x=>x.team===o.player);h.player=true;h.order=null;h.x=POS[pm[o.player]][0]+60;h.y=POS[pm[o.player]][1]-60;h.qcd=0;h.spd=FAC[o.player].hero.spd;W.me=h}
+ return W}
+const all=W=>W.heroes.concat(W.troops);
+function nearest(list,x,y,team,maxd){let b=null,bd=maxd;for(const u of list){if(u.team===team||u.hp<=0||u.dead)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<bd){bd=d;b=u}}return b}
+function giveXp(W,team,x,y,v){let b=null,bd=700;for(const h of W.heroes){if(h.team!==team||h.dead)continue;const d=Math.hypot(h.x-x,h.y-y);if(d<bd){bd=d;b=h}}
+ if(b&&b.lvl<18){b.xp+=v;while(b.xp>=30+b.lvl*22&&b.lvl<18){b.xp-=30+b.lvl*22;b.lvl++;b.mhp*=1.07;b.hp+=b.mhp*0.07;b.dmg*=1.06;if(b.player)W.msg="레벨 "+b.lvl}}}
+function damage(W,t,d,srcTeam){if(t.hp<=0)return;t.hp-=d;t.hit=0.25;if(W.ev)W.ev.push([t.x,t.y,d,t.team]);if(t.hp<=0){const v=t.kind==="hero"?45:t.kind==="troop"?8:(t.type==="castle"?150:80);giveXp(W,srcTeam,t.x,t.y,v);if(t.kind==="hero"){t.dead=true;t.rs=6+t.lvl*2;t.hp=0;t.order=null;if(t.player)W.msg="쓰러졌다! "+t.rs+"초 뒤 부활"}W.teams[srcTeam].kills++}}
+function move(u,tx,ty,dt,stop){const dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy);if(d>stop){const m=Math.min(u.spd*dt,d-stop);u.x+=dx/d*m;u.y+=dy/d*m;u.face=Math.atan2(dy,dx)}}
+function castQ(W,u){if(!u||u.dead||u.qcd>0)return false;u.qcd=6;u.fx=0.4;for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<170)damage(W,e,u.dmg*2.4*u.aoe,u.team);for(const b of W.bld)if(b.team!==u.team&&b.hp>0&&Math.hypot(b.x-u.x,b.y-u.y)<170+b.r)damage(W,b,u.dmg*1.2*u.aoe,u.team);return true}
+function pickAt(W,x,y,team){let b=null,bd=1e9;for(const u of all(W)){if(u.team===team||u.hp<=0||u.dead)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<70&&d<bd){bd=d;b=u}}if(b)return b;for(const u of W.bld){if(u.team===team||u.hp<=0)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<u.r+40&&d<bd){bd=d;b=u}}return b}
+function orderMove(W,h,x,y){if(h&&!h.dead)h.order={x:Math.max(0,Math.min(3200,x)),y:Math.max(0,Math.min(3200,y))}}
+function orderAttack(W,h,t){if(h&&!h.dead&&t)h.order={tgt:t}}
+function step(W,dt){if(W.winner!==null)return;W.t+=dt;
+ for(const b of W.bld){if(b.hp<=0||b.type!=="barracks")continue;b.sp-=dt;if(b.sp<=0&&W.troops.filter(t=>t.team===b.team&&t.hp>0).length<18){b.sp=18;const f=FAC[b.team].troop;for(let k=0;k<3;k++){const bonus=1+Math.min(0.5,W.t/1500);W.troops.push({team:b.team,kind:"troop",x:b.x+k*14,y:b.y+8,hp:f.hp*bonus,mhp:f.hp*bonus,dmg:f.dmg*bonus,spd:f.spd,rng:f.rng,cd:0})}}}
+ const U=all(W);const liveB=W.bld.filter(b=>b.hp>0);
+ for(const b of liveB){b.hit=Math.max(0,(b.hit||0)-dt);if(b.dmg>0){b.cd-=dt;if(b.cd<=0){const t=nearest(U,b.x,b.y,b.team,b.rng);if(t){b.cd=0.8;b.shot={x:t.x,y:t.y,t:0.2};damage(W,t,b.dmg,b.team)}}}}
+ for(const u of U){u.hit=Math.max(0,(u.hit||0)-dt);if(u.fx)u.fx=Math.max(0,u.fx-dt);if(u.dead){u.rs-=dt;if(u.rs<=0){u.dead=false;u.hp=u.mhp;u.x=u.hx;u.y=u.hy;u.order=null;if(u.player)W.msg="부활했다!"}continue}if(u.hp<=0)continue;
+  u.cd-=dt;if(u.kind==="hero")u.qcd-=dt;
+  if(u.player){const home=Math.hypot(u.x-u.hx,u.y-u.hy);if(home<260)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.04*dt);
+   const o=u.order;
+   if(o&&o.tgt){const t=o.tgt;if(t.hp<=0||t.dead){u.order=null}else{const d=Math.hypot(t.x-u.x,t.y-u.y);const rr=u.rng+(t.r||0);if(d>rr)move(u,t.x,t.y,dt,rr*0.8);else if(u.cd<=0){u.cd=0.9;u.swing=0.2;damage(W,t,u.dmg,u.team)}continue}}
+   else if(o){const d=Math.hypot(o.x-u.x,o.y-u.y);if(d<8)u.order=null;else{move(u,o.x,o.y,dt,4);continue}}
+   const t=nearest(U,u.x,u.y,u.team,u.rng+30)||nearest(liveB,u.x,u.y,u.team,u.rng+30+60);
+   if(t&&u.cd<=0){u.cd=0.9;u.swing=0.2;damage(W,t,u.dmg,u.team)}
+   continue}
+  const ene=nearest(U,u.x,u.y,u.team,u.kind==="hero"?520:300);
+  const eb=nearest(liveB,u.x,u.y,u.team,1e9);
+  if(u.kind==="hero"){const home=Math.hypot(u.x-u.hx,u.y-u.hy);
+   if(u.hp<u.mhp*0.3)u.retreat=true;
+   if(u.retreat){move(u,u.hx,u.hy,dt,20);if(home<260)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.08*dt);if(u.hp>=u.mhp*0.8)u.retreat=false;continue}
+   if(ene&&u.qcd<=0&&Math.hypot(ene.x-u.x,ene.y-u.y)<170)castQ(W,u)
+  }
+  let tgt=ene,isB=false;
+  if(!tgt&&eb){tgt=eb;isB=true}
+  if(!tgt)continue;
+  const d=Math.hypot(tgt.x-u.x,tgt.y-u.y);
+  if(d>u.rng+(isB?20:0))move(u,tgt.x,tgt.y,dt,u.rng*0.8);
+  else if(u.cd<=0){u.cd=u.kind==="hero"?0.9:1.1;u.swing=0.2;damage(W,tgt,u.dmg,u.team)}
+ }
+ W.troops=W.troops.filter(t=>t.hp>0);
+ for(const f of W.teams){if(f.alive&&!W.bld.some(b=>b.team===f.id&&b.hp>0)){f.alive=false;W.log.push(["out",f.id,Math.round(W.t)]);W.msg=FAC[f.id].name+" 진영 탈락!";for(const h of W.heroes)if(h.team===f.id){h.hp=0;h.dead=true;h.rs=1e9}W.troops=W.troops.filter(t=>t.team!==f.id)}}
+ const al=W.teams.filter(f=>f.alive);if(al.length===1)W.winner=al[0].id;
+ else if(W.t>=W.cap){let best=-1,bv=-1;for(const f of al){const v=W.bld.filter(b=>b.team===f.id).reduce((s,b)=>s+Math.max(0,b.hp),0);if(v>bv){bv=v;best=f.id}}W.winner=best;W.timeout=true}
+}
+return {FAC,POS,newW,step,castQ,pickAt,orderMove,orderAttack}}
+const main=function main(THREE,makeWar3){
+const S=0.1,WARC=makeWar3();
+const NAMES=["인간","엘프","오크"],COLS=[0x4a7bd1,0x3fae5a,0xc4572b];
+const errBox=document.getElementById("err");
+function showErr(m){window.__err=(window.__err||"")+"|"+m;errBox.textContent=window.__err.slice(-300)}
+addEventListener("error",e=>showErr(e.message));addEventListener("unhandledrejection",e=>showErr(String(e.reason)));
+const q=new URLSearchParams(location.search);let myF=+(q.get("f")||0);if(!(myF>=0&&myF<=2))myF=0;
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0f14);scene.fog=new THREE.Fog(0x0b0f14,90,200);
+const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.5,400);
+scene.add(new THREE.HemisphereLight(0xbfd2ff,0x2a2418,0.9));const sun=new THREE.DirectionalLight(0xffffff,0.9);sun.position.set(80,140,60);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320),new THREE.MeshStandardMaterial({color:0x23301f}));ground.rotation.x=-Math.PI/2;ground.position.set(160,0,160);scene.add(ground);
+const grid=new THREE.GridHelper(320,32,0x30402c,0x2b3827);grid.position.set(160,0.05,160);scene.add(grid);
+const PHI=Math.atan2(50,42);
+const meshes=new Map();let W=null,acc=0,last=performance.now(),msgT=0,lastMsg="";
+const floaters=[];const texCache=new Map();
+function numTex(v,col){const k=v+col;if(texCache.has(k))return texCache.get(k);const c=document.createElement("canvas");c.width=128;c.height=64;const g=c.getContext("2d");g.font="bold 44px sans-serif";g.textAlign="center";g.lineWidth=6;g.strokeStyle="#000";g.strokeText(v,64,46);g.fillStyle=col;g.fillText(v,64,46);const t=new THREE.CanvasTexture(c);texCache.set(k,t);return t}
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:0.7})}
+function bar(w,y){const g=new THREE.Group();const bg=new THREE.Mesh(new THREE.PlaneGeometry(w,0.5),new THREE.MeshBasicMaterial({color:0x220000}));const fg=new THREE.Mesh(new THREE.PlaneGeometry(w,0.5),new THREE.MeshBasicMaterial({color:0x44dd55}));fg.position.z=0.02;g.add(bg,fg);g.position.y=y;g.rotation.x=-PHI;g.userData.fg=fg;g.userData.w=w;return g}
+function makeMesh(u){const g=new THREE.Group();const col=COLS[u.team];let top=3;
+ if(u.type==="castle"){const b=new THREE.Mesh(new THREE.BoxGeometry(14,8,14),mat(col));b.position.y=4;const t=new THREE.Mesh(new THREE.BoxGeometry(7,6,7),mat(0xcccccc));t.position.y=11;g.add(b,t);top=16}
+ else if(u.type==="barracks"){const b=new THREE.Mesh(new THREE.BoxGeometry(10,5,8),mat(col));b.position.y=2.5;const r=new THREE.Mesh(new THREE.ConeGeometry(7,3,4),mat(0x553322));r.position.y=6.5;r.rotation.y=Math.PI/4;g.add(b,r);top=10}
+ else if(u.type==="tower"){const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2.6,11,10),mat(col));b.position.y=5.5;const t=new THREE.Mesh(new THREE.ConeGeometry(3.2,3,10),mat(0x222222));t.position.y=12.5;g.add(b,t);top=15}
+ else if(u.kind==="hero"){const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.5,3.4,10),mat(col));b.position.y=1.7;const h=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),mat(0xe8d2b0));h.position.y=4.2;g.add(b,h);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.97,1,40),new THREE.MeshBasicMaterial({color:0xffdd44,side:THREE.DoubleSide,transparent:true,opacity:0.9}));ring.rotation.x=-Math.PI/2;ring.position.y=0.2;ring.visible=false;g.add(ring);g.userData.ring=ring;
+  if(u.player){const m=new THREE.Mesh(new THREE.TorusGeometry(2.4,0.12,6,24),new THREE.MeshBasicMaterial({color:0xffe066}));m.rotation.x=Math.PI/2;m.position.y=0.15;g.add(m)}top=7}
+ else{const ranged=u.rng>100;const b=new THREE.Mesh(ranged?new THREE.ConeGeometry(0.9,2.2,8):new THREE.CylinderGeometry(0.7,0.9,2,8),mat(col));b.position.y=1.1;g.add(b);top=3.4}
+ const hb=bar(u.type?10:(u.kind==="hero"?4:2.2),top);g.add(hb);g.userData.hb=hb;
+ if(u.dmg>0&&u.type){const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffd24a}));ln.frustumCulled=false;ln.visible=false;scene.add(ln);g.userData.shot=ln;g.userData.top=top}
+ g.userData.top=top;scene.add(g);return g}
+function sync(){const list=W.heroes.concat(W.troops,W.bld);const seen=new Set();
+ for(const u of list){if(u.type&&u.hp<=0){const m=meshes.get(u);if(m){m.visible=false;if(m.userData.shot)m.userData.shot.visible=false}continue}
+  let m=meshes.get(u);if(!m){m=makeMesh(u);meshes.set(u,m)}seen.add(u);
+  const vis=!(u.dead||u.hp<=0);m.visible=vis;if(!vis)continue;
+  m.position.set(u.x*S,0,u.y*S);if(u.face!==undefined&&!u.type)m.rotation.y=-u.face+Math.PI/2;
+  const r=Math.max(0,Math.min(1,u.hp/u.mhp));const hb=m.userData.hb;hb.userData.fg.scale.x=Math.max(0.001,r);hb.userData.fg.position.x=-(1-r)*hb.userData.w/2;hb.userData.fg.material.color.setHex(u.team===myF?0x44dd55:0xdd4444);
+  const flash=u.hit>0;m.traverse(o=>{if(o.material&&o.material.emissive){o.material.emissive.setHex(flash?0xffffff:0);o.material.emissiveIntensity=flash?0.7:0}});
+  if(m.userData.ring){const rg=m.userData.ring;if(u.fx>0){rg.visible=true;const k=1-u.fx/0.4;rg.scale.setScalar(170*S*(0.3+k*0.7));rg.material.opacity=1-k}else rg.visible=false}
+  if(m.userData.shot){const ln=m.userData.shot;if(u.shot&&u.shot.t>0){ln.visible=true;const p=ln.geometry.attributes.position;p.setXYZ(0,u.x*S,m.userData.top,u.y*S);p.setXYZ(1,u.shot.x*S,2,u.shot.y*S);p.needsUpdate=true;u.shot.t-=1/60}else ln.visible=false}}
+ for(const [u,m] of meshes){if(!seen.has(u)&&!u.type){scene.remove(m);meshes.delete(u)}}}
+function spawnNum(x,y,v,col){if(floaters.length>50)return;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(Math.round(v),col),transparent:true,depthTest:false}));sp.scale.set(4,2,1);sp.position.set(x*S,6,y*S);scene.add(sp);floaters.push({sp,t:0})}
+function start(){for(const [u,m] of meshes){scene.remove(m);if(m.userData.shot)scene.remove(m.userData.shot)}meshes.clear();W=WARC.newW((Math.random()*1e9)|0,{pm:[0,1,2],player:myF});W.ev=[];document.getElementById("end").style.display="none"}
+const WARC2=WARC;
+function stepGame(dt){WARC.step(W,dt);for(const e of W.ev){const me=W.me;if(e[3]===myF){if(me&&Math.hypot(e[0]-me.x,e[1]-me.y)<400&&e[2]>=1)spawnNum(e[0],e[1],e[2],"#ff5050")}else if(me&&Math.hypot(e[0]-me.x,e[1]-me.y)<600&&e[2]>=1)spawnNum(e[0],e[1],e[2],"#ffd24a")}W.ev.length=0}
+const mm=document.getElementById("mm"),mg=mm.getContext("2d");
+function drawMM(){mg.clearRect(0,0,180,180);mg.fillStyle="rgba(10,14,10,0.85)";mg.fillRect(0,0,180,180);const k=180/3200;
+ for(const b of W.bld){if(b.hp<=0)continue;mg.fillStyle="#"+COLS[b.team].toString(16).padStart(6,"0");const s=b.type==="castle"?9:b.type==="barracks"?6:4;mg.fillRect(b.x*k-s/2,b.y*k-s/2,s,s)}
+ for(const t of W.troops){mg.fillStyle="#"+COLS[t.team].toString(16).padStart(6,"0");mg.fillRect(t.x*k-1,t.y*k-1,2,2)}
+ for(const h of W.heroes){if(h.dead)continue;mg.fillStyle=h.player?"#ffe066":"#"+COLS[h.team].toString(16).padStart(6,"0");mg.beginPath();mg.arc(h.x*k,h.y*k,h.player?4:3,0,6.3);mg.fill()}
+ if(W.me&&!W.me.dead){mg.strokeStyle="#fff";mg.lineWidth=1;const vw=70*k*1.0;mg.strokeRect(W.me.x*k-vw,W.me.y*k-vw*0.7,vw*2,vw*1.4)}}
+mm.addEventListener("mousedown",e=>{e.preventDefault();const r=mm.getBoundingClientRect();const x=(e.clientX-r.left)/180*3200,y=(e.clientY-r.top)/180*3200;WARC.orderMove(W,W.me,x,y)});
+mm.addEventListener("contextmenu",e=>e.preventDefault());
+const ray=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),v2=new THREE.Vector2(),hit=new THREE.Vector3();
+function worldAt(cx,cy){v2.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(v2,cam);return ray.ray.intersectPlane(pl,hit)?{x:hit.x/S,y:hit.z/S}:null}
+const cv=renderer.domElement;let mouse={x:innerWidth/2,y:innerHeight/2};
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+cv.addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+cv.addEventListener("mousedown",e=>{if(!W||W.winner!==null)return;const p=worldAt(e.clientX,e.clientY);if(!p)return;
+ if(e.button===2){const t=WARC.pickAt(W,p.x,p.y,myF);if(t){WARC.orderAttack(W,W.me,t);W.mark={x:t.x,y:t.y,t:0.6}}else{WARC.orderMove(W,W.me,p.x,p.y);W.mark={x:p.x,y:p.y,t:0.6}}}
+ else if(e.button===0){WARC.castQ(W,W.me)}});
+addEventListener("keydown",e=>{if(!W)return;const k=e.key.toLowerCase();if(k==="q")WARC.castQ(W,W.me);else if(k==="s"&&W.me)W.me.order=null;else if(k==="r")start()});
+const marker=new THREE.Mesh(new THREE.RingGeometry(0.8,1.1,24),new THREE.MeshBasicMaterial({color:0x66ff88,side:THREE.DoubleSide,transparent:true}));marker.rotation.x=-Math.PI/2;marker.position.y=0.3;marker.visible=false;scene.add(marker);
+const hud=document.getElementById("hud"),msg=document.getElementById("msg");
+function updHud(){const me=W.me;let s="";for(const f of [0,1,2]){const bs=W.bld.filter(b=>b.team===f);const hp=Math.max(0,Math.round(bs.reduce((a,b)=>a+Math.max(0,b.hp),0)));const mx=bs.reduce((a,b)=>a+b.mhp,0);s+="<span style='color:#"+COLS[f].toString(16).padStart(6,"0")+"'>"+NAMES[f]+(f===myF?"(나)":"")+" "+(W.teams[f].alive?Math.round(hp/mx*100)+"%":"탈락")+"</span>  "}
+ const m=Math.floor(W.t/60),sc=Math.floor(W.t%60);s+="<br>시간 "+m+":"+String(sc).padStart(2,"0");
+ s+="<br>"+NAMES[myF]+" 영웅 Lv."+me.lvl+"  체력 "+Math.max(0,Math.round(me.hp))+"/"+Math.round(me.mhp)+(me.dead?"  (부활 대기 "+Math.ceil(me.rs)+"초)":"")+"<br>Q 폭발: "+(me.qcd>0?Math.ceil(me.qcd)+"초":"사용 가능");
+ hud.innerHTML=s;if(W.msg!==lastMsg){lastMsg=W.msg;msgT=3}msg.textContent=msgT>0?W.msg:""}
+function frame(now){requestAnimationFrame(frame);try{const dt=Math.min(0.1,(now-last)/1000);last=now;if(!W)return;acc+=dt;let n=0;while(acc>=0.05&&n<4){stepGame(0.05);acc-=0.05;n++}msgT-=dt;
+ sync();const me=W.me;const fx=me.dead?W.bld.find(b=>b.team===myF&&b.type==="castle"):me;const tx=fx.x*S,tz=fx.y*S;cam.position.set(tx,50,tz+42);cam.lookAt(tx,0,tz);
+ for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.t+=dt;f.sp.position.y=6+f.t*5;f.sp.material.opacity=Math.max(0,1-f.t/0.9);if(f.t>0.9){scene.remove(f.sp);floaters.splice(i,1)}}
+ if(W.mark&&W.mark.t>0){W.mark.t-=dt;marker.visible=true;marker.position.set(W.mark.x*S,0.3,W.mark.y*S);marker.material.opacity=W.mark.t/0.6}else marker.visible=false;
+ updHud();drawMM();
+ if(W.winner!==null){const e=document.getElementById("end");e.style.display="flex";e.textContent=(W.winner===myF?"승리! ":NAMES[W.winner]+" 진영 승리 ")+"(R 키로 다시 시작)"}
+ renderer.render(scene,cam)}catch(e){showErr(String(e&&e.stack||e).slice(0,200))}}
+addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+start();window.__w={W:()=>W,WARC,start,cast:()=>WARC.castQ(W,W.me),mouse:()=>mouse,worldAt};requestAnimationFrame(frame);
+};
+main(THREE,makeWar3);
+</script></body></html>
