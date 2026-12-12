@@ -1,7 +1,3 @@
- G.oil-=T.cost;G.troops.push({k:c.troop,n:T.n,hp:T.hp,mhp:T.hp,dmg:T.dmg,rate:T.rate,spd:T.spd,rng:T.rng,x:c.x,y:c.y,cd:0,col:T.col,heal:c.troop==="sik"});return true}
-function capture(G){if(G.over||G.won||G.pick)return false;
- for(const c of G.camps){if(c.lit||Math.hypot(G.px-c.x,G.py-c.y)>150)continue;
-  if(G.enemies.some(e=>e.camp===c.id)){G.msg="적이 아직 남아 있어";return false}
   if(G.oil<c.cost){G.msg="기름이 모자라 ("+c.cost+")";return false}
   G.oil-=c.cost;c.lit=true;G.lamps.push({x:c.x,y:c.y,r:230*(1+G.lampB)});G.msg=c.n+" 점령! 해금: "+TROOPS[c.troop].n;return true}
  return false}
@@ -20,6 +16,13 @@ function step(G,dt,mx,my){
  G.px=Math.max(10,Math.min(WW-10,G.px));G.py=Math.max(10,Math.min(WH-10,G.py));
  if(lightAt(G,G.px,G.py))G.hp=Math.min(G.mhp,G.hp+3*dt);
  G.inc+=dt*G.camps.filter(c=>c.lit).length;if(G.inc>=8){G.oil+=Math.floor(G.inc/8);G.inc%=8}
+ // 방어 시스템: 점령한 성·본거지 등불은 화살을 쏘고, 마왕성은 어둠의 화살을 쏜다
+ G.twCd-=dt;
+ if(G.twCd<=0){G.twCd=0.8;
+  for(const l of G.lamps){let t=null,bd=340;for(const e of G.enemies){if(!targetable(G,e))continue;const d=Math.hypot(e.x-l.x,e.y-l.y);if(d<bd){bd=d;t=e}}
+   if(t){t.hp-=6+G.lvl;G.fx.push({t:0.25,x:t.x,y:t.y,r:0,c:"#ffd27a",shot:1,fx:l.x,fy:l.y})}}
+  const dp=Math.hypot(G.px-CENTER,G.py-CENTER);
+  if(dp<320){G.hp-=8;G.fx.push({t:0.25,x:G.px,y:G.py,r:0,c:"#ff3060",shot:1,fx:CENTER,fy:CENTER})}}
  for(const u of G.troops){
   if(u.life!==undefined&&u.life!==null)u.life-=dt;
   u.cd-=dt;let tgt=null,bd=1e9;
@@ -45,11 +48,10 @@ function step(G,dt,mx,my){
  if(G.atkCd<=0){const t=nearestE(G,G.px,G.py,G.rng);
   if(t){G.atkCd=G.rate*(tf?0.6:1);let v=G.dmg*(tf?2:1);const p=G.hero.e.p;
    if(p==="crit"&&G.r()<0.2)v*=2;if(p==="rage"&&G.hp<G.mhp*0.5)v*=1.3;if(G.ult>0&&G.hero.r.type==="whirl")v*=1.5;
-   t.hp-=v;if(p==="lifesteal")G.hp=Math.min(G.mhp,G.hp+v*0.15)}}
+   t.hp-=v;G.fx.push({t:0.15,x:t.x,y:t.y,r:0,c:"#fff",shot:1,fx:G.px,fy:G.py});
+   if(p==="lifesteal")G.hp=Math.min(G.mhp,G.hp+v*0.15)}}
  const alive=[];for(const e of G.enemies){if(e.hp>0)alive.push(e);else{G.kills++;G.xp+=e.xp;G.oil+=(e.boss?4:1)+G.oilB;if(e.lord)G.won=true}}
  G.enemies=alive;
  if(G.xp>=G.need&&!G.pick)levelUp(G);
  G.waveT-=dt;
  if(G.waveT<=0){G.waveT=45;const n=2+Math.floor(G.t/90);for(let i=0;i<n;i++){const a=G.r()*6.283;G.enemies.push({t:"shadow",n:"침공 마족",x:CENTER+Math.cos(a)*120,y:CENTER+Math.sin(a)*120,hx:CENTER,hy:CENTER,hp:30,mhp:30,dmg:8,spd:60,cd:0,xp:6,rng:50,boss:false,stun:0,camp:-1,raid:true})}}
- if(G.hp<=0){G.hp=0;G.over=true}
-}
