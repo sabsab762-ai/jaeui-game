@@ -5,7 +5,7 @@ import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 function makeWar3(){
-const POS=[[1350,6750],[7290,6750],[4320,1607]],CEN=[4320,5036];
+const POS=[[1350,6750],[7290,6750],[4320,1607]],CEN=[4320,5036],NPOL=[{n:"서리바람 보루",x:1350,y:4320,g:300},{n:"돌이빨 요새",x:7290,y:4320,g:300},{n:"잿가지 탑",x:4320,y:6750,g:350},{n:"봉화곶 등대성",x:4320,y:1607,g:350},{n:"은빛 종탑 수도원",x:2800,y:2900,g:400}];
 const FAC=[
  {id:0,name:"인간",col:0x4a7bd1,hero:{hp:535,dmg:35,spd:150,rng:70,aoe:1.0},troop:{hp:92.6,dmg:9.26,spd:95,rng:40}},
  {id:1,name:"엘프",col:0x3fae5a,hero:{hp:455,dmg:38.1,spd:165,rng:260,aoe:0.9},troop:{hp:74.1,dmg:10.6,spd:100,rng:200}},
@@ -19,16 +19,19 @@ function newW(seed,o){o=o||{};const pm=o.pm||[0,1,2];const W={t:0,r:rngf(seed),t
   W.bld.push({team:f.id,type:"tower",tier:2,x:hx+ux*520,y:hy+uy*520,hp:1800,mhp:1800,dmg:36,rng:350,cd:0,r:44});
   for(let k=0;k<3;k++){const h=f.hero;W.heroes.push({team:f.id,kind:"hero",x:hx+k*40+(W.r()-.5)*300,y:hy-40+k*40+(W.r()-.5)*300,hp:h.hp,mhp:h.hp,dmg:h.dmg*(0.93+W.r()*0.14),spd:h.spd*(0.9+W.r()*0.2),rng:h.rng,cd:0,qcd:W.r()*6,lvl:1,xp:0,dead:false,rs:0,hx:hx,hy:hy,aoe:h.aoe})}
  });
+ NPOL.forEach(p=>W.bld.push({type:"npol",n:p.n,x:p.x,y:p.y,hp:1200,mhp:1200,team:-1,r:60,gold:p.g,dmg:0,cd:0,rng:0}));
+ W.gold=[600,600,600];W.up=[0,0,0];W.payT=30;
  if(o.player!==undefined){const h=W.heroes.find(x=>x.team===o.player);h.player=true;h.order=null;h.x=POS[pm[o.player]][0]+60;h.y=POS[pm[o.player]][1]-60;h.qcd=0;h.spd=FAC[o.player].hero.spd;W.me=h}
  return W}
 const all=W=>W.heroes.concat(W.troops);
 function nearest(list,x,y,team,maxd){let b=null,bd=maxd;for(const u of list){if(u.team===team||u.hp<=0||u.dead)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<bd){bd=d;b=u}}return b}
 function giveXp(W,team,x,y,v){let b=null,bd=700;for(const h of W.heroes){if(h.team!==team||h.dead)continue;const d=Math.hypot(h.x-x,h.y-y);if(d<bd){bd=d;b=h}}
  if(b&&b.lvl<18){b.xp+=v;while(b.xp>=30+b.lvl*22&&b.lvl<18){b.xp-=30+b.lvl*22;b.lvl++;b.mhp*=1.07;b.hp+=b.mhp*0.07;b.dmg*=1.06;if(b.player)W.msg="레벨 "+b.lvl}}}
-function damage(W,t,d,srcTeam){if(t.hp<=0||t.inv)return;t.hp-=d;t.hit=0.25;if(W.ev)W.ev.push([t.x,t.y,d,t.team]);if(t.hp<=0){const v=t.kind==="hero"?45:t.kind==="troop"?8:(t.type==="castle"?150:80);giveXp(W,srcTeam,t.x,t.y,v);if(t.kind==="hero"){t.dead=true;t.rs=6+t.lvl*2;t.hp=0;t.order=null;if(t.player)W.msg="쓰러졌다! "+t.rs+"초 뒤 부활"}W.teams[srcTeam].kills++}}
+function capture(W,b,team){if(b.team===team)return;b.team=team;b.hp=b.mhp;W.msg=FAC[team].name+"이(가) "+b.n+"을(를) 점령했다!";W.gold[team]+=b.gold;giveXp(W,team,b.x,b.y,60)}
+function damage(W,t,d,srcTeam){if(t.hp<=0||t.inv)return;t.hp-=d;t.hit=0.25;if(W.ev)W.ev.push([t.x,t.y,d,t.team]);if(t.hp<=0){if(t.type==="npol"){t.hp=1;capture(W,t,srcTeam);return}const v=t.kind==="hero"?45:t.kind==="troop"?8:(t.type==="castle"?150:80);giveXp(W,srcTeam,t.x,t.y,v);if(t.kind==="hero"){t.dead=true;t.rs=6+t.lvl*2;t.hp=0;t.order=null;if(t.player)W.msg="쓰러졌다! "+t.rs+"초 뒤 부활"}W.teams[srcTeam].kills++}}
 function mkObs(){const r=rngf(777);const P=POS,C=CEN,segs=[];for(const p of P)segs.push([p[0],p[1],C[0],C[1]]);segs.push([P[0][0],P[0][1],P[1][0],P[1][1]],[P[0][0],P[0][1],P[2][0],P[2][1]],[P[1][0],P[1][1],P[2][0],P[2][1]]);
  const dseg=(x,y)=>{let m=1e9;for(const s of segs){const dx=s[2]-s[0],dy=s[3]-s[1];const t=Math.max(0,Math.min(1,((x-s[0])*dx+(y-s[1])*dy)/(dx*dx+dy*dy)));m=Math.min(m,Math.hypot(x-s[0]-dx*t,y-s[1]-dy*t))}return m};
- const far=(x,y,bd,cd)=>{for(const p of P)if(Math.hypot(x-p[0],y-p[1])<bd)return false;return Math.hypot(x-C[0],y-C[1])>=cd};
+ const far=(x,y,bd,cd)=>{for(const p of P)if(Math.hypot(x-p[0],y-p[1])<bd)return false;for(const q of NPOL)if(Math.hypot(x-q.x,y-q.y)<450)return false;return Math.hypot(x-C[0],y-C[1])>=cd};
  const L=[];let n=0;
  for(let i=0;i<20000&&n<520;i++){const x=150+r()*8340,y=150+r()*8340;if(!far(x,y,650,520)||dseg(x,y)<230)continue;const s=0.8+r()*0.5;const g=r()<0.3;L.push({x,y,r:(g?30:12)*s,k:g?1:0,v:(r()*2)|0,s,a:r()*6.28});n++}
  n=0;for(let i=0;i<20000&&n<150;i++){const x=150+r()*8340,y=150+r()*8340;if(!far(x,y,560,520)||dseg(x,y)<200)continue;L.push({x,y,r:20+r()*14,k:2,v:(r()*3)|0,s:1,a:r()*6.28});n++}
@@ -46,10 +49,11 @@ function pickAt(W,x,y,team){let b=null,bd=1e9;for(const u of all(W)){if(u.team==
 function orderMove(W,h,x,y){if(h&&!h.dead){const p=freeSpot(Math.max(0,Math.min(8640,x)),Math.max(0,Math.min(8640,y)));h.order={x:p[0],y:p[1]}}}
 function orderAttack(W,h,t){if(h&&!h.dead&&t)h.order={tgt:t}}
 function step(W,dt){if(W.winner!==null)return;W.t+=dt;
- for(const b of W.bld){if(b.hp<=0||b.type!=="barracks")continue;b.sp-=dt;if(b.sp<=0){b.sp=22;b.wv=(b.wv||0)+1;if(W.troops.filter(t=>t.team===b.team&&t.hp>0).length<40){const f=FAC[b.team].troop;const bonus=1+Math.min(0.5,W.t/1500);const rg=f.rng>100;const kinds=["f","f","f","a","a"];if(b.wv%4===0)kinds.push("b");
+ for(const b of W.bld){if(b.hp<=0||b.type!=="barracks")continue;b.sp-=dt;if(b.sp<=0){b.sp=22;b.wv=(b.wv||0)+1;if(W.troops.filter(t=>t.team===b.team&&t.hp>0).length<40){const f=FAC[b.team].troop;const bonus=(1+Math.min(0.5,W.t/1500))*(1+0.04*W.up[b.team]);const rg=f.rng>100;const kinds=["f","f","f","a","a"];if(b.wv%4===0)kinds.push("b");
  kinds.forEach((ty,k)=>{let hp=f.hp,dmg=f.dmg,rng=f.rng,spd=f.spd;if(ty==="f"){if(rg){hp*=1.15;dmg*=0.8;rng=45}}else if(ty==="a"){if(!rg){hp*=0.75;dmg*=0.9;rng=200}}else{hp*=3;dmg*=1.6;rng=60;spd*=0.85}
   W.troops.push({team:b.team,kind:"troop",tt:ty,x:b.x+(k%3)*16-16,y:b.y+8+((k/3)|0)*16,hp:hp*bonus,mhp:hp*bonus,dmg:dmg*bonus,spd:spd,rng:rng,cd:0})})}}}
  for(const f of FAC){const t1=W.bld.filter(b=>b.team===f.id&&b.tier===1&&b.hp>0).length,t2=W.bld.filter(b=>b.team===f.id&&b.tier===2&&b.hp>0).length;for(const b of W.bld){if(b.team!==f.id)continue;b.inv=false}}
+ W.payT-=dt;if(W.payT<=0){W.payT=30;const own=[0,0,0];for(const b of W.bld){if(b.type==="npol"&&b.team>=0)own[b.team]+=b.gold}for(let k=0;k<3;k++){W.gold[k]+=200+own[k];while(W.gold[k]>=300){W.gold[k]-=300;W.up[k]++}}}
  const U=all(W);const liveB=W.bld.filter(b=>b.hp>0);const tgtB=liveB.filter(b=>!b.inv);
  for(const b of liveB){b.hit=Math.max(0,(b.hit||0)-dt);if(b.dmg>0){b.cd-=dt;if(b.cd<=0){const t=nearest(U,b.x,b.y,b.team,b.rng);if(t){b.cd=0.8;b.shot={x:t.x,y:t.y,t:0.2};damage(W,t,b.dmg,b.team)}}}}
  for(const u of U){u.hit=Math.max(0,(u.hit||0)-dt);if(u.fx)u.fx=Math.max(0,u.fx-dt);if(u.dead){u.rs-=dt;if(u.rs<=0){u.dead=false;u.hp=u.mhp;u.x=u.hx;u.y=u.hy;u.order=null;if(u.player)W.msg="부활했다!"}continue}if(u.hp<=0)continue;
@@ -88,12 +92,13 @@ const BASES3=[[135,675],[729,675],[432,160.7]],CEN3=[432,472.5];
 function sstep(a,b,v){const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 function H(x,z){let m=sstep(70,125,Math.hypot(x-CEN3[0],z-CEN3[1]));for(const p of BASES3)m*=sstep(55,110,Math.hypot(x-p[0],z-p[1]));
  const n=Math.sin(x*0.045)*Math.cos(z*0.037)*4.5+Math.sin(x*0.09+z*0.07)*2.6+Math.sin(z*0.06-x*0.05)*3.2+Math.sin(x*0.17)*Math.sin(z*0.15)*1.2;return Math.max(0,n+3)*m*2.4}
+const CC=t=>t>=0?COLS[t]:0xd8c050;
 const NAMES=["인간","엘프","오크"],COLS=[0x4a7bd1,0x3fae5a,0xc4572b],CASTLE=["첫불성 엠버가드","달그늘 나무성 루나시엘","잿불 요새 카르자크"];
 const errBox=document.getElementById("err");
 function showErr(m){window.__err=(window.__err||"")+"|"+m;errBox.textContent=window.__err.slice(-300)}
 addEventListener("error",e=>showErr(e.message));addEventListener("unhandledrejection",e=>showErr(String(e.reason)));
 const q=new URLSearchParams(location.search);let myF=+(q.get("f")||0);if(!(myF>=0&&myF<=2))myF=0;
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0f14);scene.fog=new THREE.Fog(0x0b0f14,95,210);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.5,400);
 scene.add(new THREE.HemisphereLight(0xcfdcff,0x3a3020,1.0));
@@ -134,7 +139,7 @@ try{await Promise.all(Object.keys(LOAD).map(k=>new Promise((res,rej)=>loader.loa
 status.style.display="none";
 const HB="https://cdn.jsdelivr.net/gh/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0@main/addons/kaykit_medieval_hexagon_pack/Assets/gltf/";
 const BM={};const BCOL=["blue","green","red"];const need=[];
-for(let t=0;t<3;t++){const c=BCOL[t];need.push(["towerB"+t,"buildings/"+c+"/building_tower_B_"+c+".gltf"],["castle"+t,"buildings/"+c+"/building_castle_"+c+".gltf"],["barracks"+t,"buildings/"+c+"/building_barracks_"+c+".gltf"],["tower"+t,"buildings/"+c+"/building_tower_A_"+c+".gltf"])}
+for(let t=0;t<3;t++){const c=BCOL[t];if(t===0)need.push(["castleN","buildings/yellow/building_castle_yellow.gltf"]);need.push(["twr"+t,"buildings/"+c+"/building_tower_catapult_"+c+".gltf"],["towerB"+t,"buildings/"+c+"/building_tower_B_"+c+".gltf"],["castle"+t,"buildings/"+c+"/building_castle_"+c+".gltf"],["barracks"+t,"buildings/"+c+"/building_barracks_"+c+".gltf"],["tower"+t,"buildings/"+c+"/building_tower_A_"+c+".gltf"])}
 for(const n of ["tree_single_A","tree_single_B","trees_A_small","trees_B_small","rock_single_A","rock_single_B","rock_single_C","mountain_A_grass_trees","mountain_B_grass_trees","mountain_C_grass_trees","hills_A_trees","hills_B_trees"])need.push([n,"decoration/nature/"+n+".gltf"]);
 status.textContent="건물·지형 불러오는 중…";status.style.display="flex";
 await Promise.all(need.map(([k,p])=>new Promise(res=>loader.load(HB+p,g=>{BM[k]=g;res()},undefined,e=>{showErr("건물 모델 실패 "+k);res()}))));
@@ -148,10 +153,11 @@ function charModel(key){const kit=KIT[key],g=LOAD[kit.m];if(!g)return null;
 function play(a,name,once){if(a.cur===name&&!once)return;const n=a.act[name];if(!n)return;if(a.cur&&a.act[a.cur]&&a.cur!==name)a.act[a.cur].fadeOut(0.12);n.reset();if(once){n.setLoop(THREE.LoopOnce,1);n.clampWhenFinished=true}else{n.setLoop(THREE.LoopRepeat,Infinity)}n.fadeIn(0.12).play();a.cur=name}
 function bar(w,y){const g=new THREE.Group();const bg=new THREE.Mesh(new THREE.PlaneGeometry(w,0.5),new THREE.MeshBasicMaterial({color:0x220000}));const fg=new THREE.Mesh(new THREE.PlaneGeometry(w,0.5),new THREE.MeshBasicMaterial({color:0x44dd55}));fg.position.z=0.02;g.add(bg,fg);g.position.y=y;g.rotation.x=-PHI;g.userData.fg=fg;g.userData.w=w;return g}
 function box(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m}
-function makeMesh(u){const g=new THREE.Group();const col=COLS[u.team];let top=3;
- if(u.type==="castle"){const bm=bmodel("castle"+u.team,13,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(14,8,14,col,0,4,0),box(7,6,7,0xcccccc,0,11,0));top=16}g.add(lab(CASTLE[u.team],"#"+col.toString(16).padStart(6,"0"),top+4))}
+function makeMesh(u){const g=new THREE.Group();const col=CC(u.team);let top=3;
+ if(u.type==="npol"){const bm=bmodel(u.team>=0?"castle"+u.team:"castleN",10,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(8,6,8,col,0,3,0));top=9}g.add(lab(u.n+(u.team>=0?" ["+NAMES[u.team]+"]":" [중립]"),"#"+col.toString(16).padStart(6,"0"),top+3,1));g.userData.own=u.team}
+ else if(u.type==="castle"){const bm=bmodel("castle"+u.team,13,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(14,8,14,col,0,4,0),box(7,6,7,0xcccccc,0,11,0));top=16}g.add(lab(CASTLE[u.team],"#"+col.toString(16).padStart(6,"0"),top+4))}
  else if(u.type==="barracks"){const bm=bmodel("barracks"+u.team,6,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(10,5,8,col,0,2.5,0));const r=new THREE.Mesh(new THREE.ConeGeometry(7,3,4),mat(0x553322));r.position.y=6.5;r.rotation.y=Math.PI/4;r.castShadow=true;g.add(r);top=10}}
- else if(u.type==="tower"){const bm=bmodel((u.tier===2?"towerB":"tower")+u.team,u.tier===2?12:10,true);if(bm){g.add(bm);top=bm.userData.h+1;g.add(lab(u.tier===2?"2차 타워":"1차 타워","#"+col.toString(16).padStart(6,"0"),top+3,1))}else{const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2.6,11,10),mat(col));b.position.y=5.5;b.castShadow=true;const t=new THREE.Mesh(new THREE.ConeGeometry(3.2,3,10),mat(0x222222));t.position.y=12.5;t.castShadow=true;g.add(b,t);top=15}}
+ else if(u.type==="tower"){const bm=bmodel((u.tier===2?"towerB":"twr")+u.team,u.tier===2?16:14,true);if(bm){g.add(bm);top=bm.userData.h+1;g.add(lab(u.tier===2?"2차 타워":"1차 타워","#"+col.toString(16).padStart(6,"0"),top+3,1))}else{const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2.6,11,10),mat(col));b.position.y=5.5;b.castShadow=true;const t=new THREE.Mesh(new THREE.ConeGeometry(3.2,3,10),mat(0x222222));t.position.y=12.5;t.castShadow=true;g.add(b,t);top=15}}
  else{const tt=u.tt||"f";const key=u.kind==="hero"?"h"+u.team:tt==="f"?(u.team===1?"f1":"t"+u.team):tt==="a"?(u.team===1?"t1":"a"+u.team):"tb"+u.team;const cm=charModel(key);
   if(cm){g.add(cm.root);g.userData.cm=cm;top=cm.kit.sc*1.95+1}
   else{const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.5,3.4,10),mat(col));b.position.y=1.7;g.add(b);top=u.kind==="hero"?6:3.4}
@@ -168,14 +174,14 @@ function animate(g,u,dt){const a=g.userData.cm;if(!a)return;
  if(u.fx>0){if(!a.fxs){a.fxs=true;play(a,a.kit.cast,true);a.lock=0.7}}else a.fxs=false;
  if(a.lock<=0){if(moved>25){play(a,"Running_A");const ra=a.act["Running_A"];if(ra)ra.timeScale=Math.max(0.8,Math.min(1.7,moved/105))}else play(a,"Idle")}
  a.mixer.update(dt)}
-const cullList=[];let cullT=0;function doCull(cx,cz){for(const m of cullList){m.visible=Math.hypot(m.position.x-cx,m.position.z-cz)<135}}
+const cullList=[];let cullT=0;function doCull(cx,cz){for(const m of cullList){m.visible=Math.hypot(m.position.x-cx,m.position.z-cz)<(m.userData.cr||135)}}
 const projs=[],flashes=[];
 function spawnProj(sx,sy,sz,tx,ty,tz,col,big){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.CylinderGeometry(big?0.22:0.12,big?0.22:0.12,big?5:3,6),new THREE.MeshBasicMaterial({color:col}));c.rotation.x=Math.PI/2;const gl=new THREE.Mesh(new THREE.CylinderGeometry(big?0.6:0.35,0.05,big?7:4,8),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.35}));gl.rotation.x=Math.PI/2;gl.position.z=-1.5;g.add(c,gl);g.position.set(sx,sy,sz);g.lookAt(tx,ty,tz);scene.add(g);projs.push({g,s:new THREE.Vector3(sx,sy,sz),e:new THREE.Vector3(tx,ty,tz),t:0,d:big?0.28:0.22})}
 function updProjs(dt){for(let i=projs.length-1;i>=0;i--){const p=projs[i];p.t+=dt;const k=Math.min(1,p.t/p.d);p.g.position.lerpVectors(p.s,p.e,k);if(k>=1){scene.remove(p.g);const f=new THREE.Mesh(new THREE.SphereGeometry(1,8,8),new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:0.9}));f.position.copy(p.e);scene.add(f);flashes.push({f,t:0});projs.splice(i,1)}}
  for(let i=flashes.length-1;i>=0;i--){const q=flashes[i];q.t+=dt;q.f.scale.setScalar(0.6+q.t*6);q.f.material.opacity=Math.max(0,0.9-q.t*3.5);if(q.t>0.26){scene.remove(q.f);flashes.splice(i,1)}}}
 function sync(dt){const list=W.heroes.concat(W.troops,W.bld);const seen=new Set();
  for(const u of list){if(u.type&&u.hp<=0){const m=meshes.get(u);if(m){m.visible=false;if(m.userData.shot)m.userData.shot.visible=false}continue}
-  let m=meshes.get(u);if(!m){m=makeMesh(u);meshes.set(u,m)}seen.add(u);
+  let m=meshes.get(u);if(m&&u.type==="npol"&&m.userData.own!==u.team){scene.remove(m);meshes.delete(u);m=null}if(!m){m=makeMesh(u);meshes.set(u,m)}seen.add(u);
   const vis=!(u.dead||u.hp<=0);m.visible=vis;if(!vis)continue;
   {let rx=u.x,ry=u.y;if(u.px!==undefined&&!u.type&&Math.hypot(u.x-u.px,u.y-u.py)<150){const al=Math.max(0,Math.min(1,W.alpha||0));rx=u.px+(u.x-u.px)*al;ry=u.py+(u.y-u.py)*al}m.position.set(rx*S,H(rx*S,ry*S),ry*S);if(u.face!==undefined&&!u.type){const tg=-u.face+Math.PI/2;let df=tg-m.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));m.rotation.y+=df*Math.min(1,dt*14)}}
   animate(m,u,dt);
@@ -194,8 +200,11 @@ function sync(dt){const list=W.heroes.concat(W.troops,W.bld);const seen=new Set(
  trunk.count=n;crown.count=n;rock.count=k;trunk.castShadow=crown.castShadow=rock.castShadow=true;scene.add(trunk,crown,rock);
  // 마왕성 자리(중앙) — 지금은 모양만(보상 거점 규칙은 아직 없음)
  if(BM.tree_single_A){trunk.visible=false;crown.visible=false;rock.visible=false;const TN=["tree_single_A","tree_single_B"],GN=["trees_A_small","trees_B_small"],RN=["rock_single_A","rock_single_B","rock_single_C"];
- for(const o of WARC.mkObs()){let m=null;if(o.k===0)m=bmodel(TN[o.v],9*o.s,true);else if(o.k===1)m=bmodel(GN[o.v],7*o.s,true);else if(o.k===2)m=bmodel(RN[o.v],o.r*S*1.5,true);else m=bmodel(RN[o.v],o.r*S*1.6,true);if(!m)continue;m.position.set(o.x*S,H(o.x*S,o.y*S),o.y*S);m.rotation.y=o.a;scene.add(m);cullList.push(m)}}
- for(let i=0;i<130;i++){const side=i%4,t=((i/4)|0)/32;const pos=t*SZ;const off=-18-rr()*14;const x=side===0?pos:side===1?pos:side===2?off:SZ-off,z=side===0?off:side===1?SZ-off:pos;const nm=["mountain_A_grass_trees","mountain_B_grass_trees","mountain_C_grass_trees"][(rr()*3)|0];const m=bmodel(nm,40+rr()*30,false);if(!m)continue;m.position.set(x,-1,z);m.rotation.y=rr()*6.28;scene.add(m)}
+ const protos={};function proto(name){if(protos[name])return protos[name];if(!BM[name])return null;const r=bmodel(name,1,true);r.updateMatrixWorld(true);const ms=[];r.traverse(o=>{if(o.isMesh)ms.push({geo:o.geometry,mat:o.material,mw:o.matrixWorld.clone()})});protos[name]=ms;return ms}
+ const grp={};for(const o of WARC.mkObs()){let name,th;if(o.k===0){name=TN[o.v];th=9*o.s}else if(o.k===1){name=GN[o.v];th=7*o.s}else if(o.k===2){name=RN[o.v];th=o.r*S*1.5}else{name=RN[o.v];th=o.r*S*1.6}(grp[name]=grp[name]||[]).push({x:o.x*S,z:o.y*S,a:o.a,th})}
+ const dd=new THREE.Object3D(),mm4=new THREE.Matrix4();
+ for(const name in grp){const ps=proto(name);if(!ps)continue;const L=grp[name];for(const pm of ps){const im=new THREE.InstancedMesh(pm.geo,pm.mat,L.length);L.forEach((p,i)=>{dd.position.set(p.x,H(p.x,p.z),p.z);dd.rotation.set(0,p.a,0);dd.scale.setScalar(p.th);dd.updateMatrix();mm4.multiplyMatrices(dd.matrix,pm.mw);im.setMatrixAt(i,mm4)});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;scene.add(im)}}}
+ for(let i=0;i<130;i++){const side=i%4,t=((i/4)|0)/32;const pos=t*SZ;const off=-18-rr()*14;const x=side===0?pos:side===1?pos:side===2?off:SZ-off,z=side===0?off:side===1?SZ-off:pos;const nm=["mountain_A_grass_trees","mountain_B_grass_trees","mountain_C_grass_trees"][(rr()*3)|0];const m=bmodel(nm,40+rr()*30,false);if(!m)continue;m.position.set(x,-1,z);m.rotation.y=rr()*6.28;m.userData.cr=230;scene.add(m);cullList.push(m)}
  const dk=new THREE.Group();dk.position.set(432,H(432,472.5),472.5);const dm=mat(0x1b1520);
  if(!BM.castle2)dk.add(box(18,10,18,0x1b1520,0,5,0),box(6,22,6,0x241a2e,0,16,0),box(4,16,4,0x241a2e,-11,8,-11),box(4,16,4,0x241a2e,11,8,-11),box(4,16,4,0x241a2e,-11,8,11),box(4,16,4,0x241a2e,11,8,11));
  if(BM.castle2){const cm=bmodel("castle2",22,true);cm.traverse(o=>{if(o.isMesh)o.material.color.setHex(0x6a5a88)});dk.add(cm);for(const [ax,az] of [[-12,-12],[12,-12],[-12,12],[12,12]]){const tw=bmodel("tower2",11,true);tw.traverse(o=>{if(o.isMesh)o.material.color.setHex(0x54446e)});tw.position.set(ax,0,az);dk.add(tw)}}
@@ -206,7 +215,7 @@ function stepGame(dt){for(const u of W.heroes.concat(W.troops)){u.px=u.x;u.py=u.
 const mm=document.getElementById("mm"),mg=mm.getContext("2d");
 function drawMM(){mg.clearRect(0,0,180,180);mg.fillStyle="rgba(10,14,10,0.85)";mg.fillRect(0,0,180,180);const k=180/8640;
  mg.fillStyle="#7a3ac0";mg.beginPath();mg.arc(4320*k,4725*k,6,0,6.3);mg.fill();
- for(const b of W.bld){if(b.hp<=0)continue;mg.fillStyle="#"+COLS[b.team].toString(16).padStart(6,"0");const s=b.type==="castle"?9:b.type==="barracks"?6:4;mg.fillRect(b.x*k-s/2,b.y*k-s/2,s,s)}
+ for(const b of W.bld){if(b.hp<=0)continue;mg.fillStyle="#"+CC(b.team).toString(16).padStart(6,"0");const s=b.type==="castle"?9:b.type==="barracks"?6:b.type==="npol"?7:4;mg.fillRect(b.x*k-s/2,b.y*k-s/2,s,s)}
  for(const t of W.troops){mg.fillStyle="#"+COLS[t.team].toString(16).padStart(6,"0");mg.fillRect(t.x*k-1,t.y*k-1,2,2)}
  for(const h of W.heroes){if(h.dead)continue;mg.fillStyle=h.player?"#ffe066":"#"+COLS[h.team].toString(16).padStart(6,"0");mg.beginPath();mg.arc(h.x*k,h.y*k,h.player?4:3,0,6.3);mg.fill()}
  if(W.me&&!W.me.dead){mg.strokeStyle="#fff";mg.lineWidth=1;const vw=70*k;mg.strokeRect(W.me.x*k-vw,W.me.y*k-vw*0.7,vw*2,vw*1.4)}}
@@ -224,7 +233,7 @@ addEventListener("keydown",e=>{if(!W)return;const k=e.key.toLowerCase();if(k==="
 const marker=new THREE.Mesh(new THREE.RingGeometry(0.8,1.1,24),new THREE.MeshBasicMaterial({color:0x66ff88,side:THREE.DoubleSide,transparent:true}));marker.rotation.x=-Math.PI/2;marker.position.y=0.3;marker.visible=false;scene.add(marker);
 const hud=document.getElementById("hud"),msg=document.getElementById("msg");
 function updHud(){const me=W.me;let s="";for(const f of [0,1,2]){const bs=W.bld.filter(b=>b.team===f);const hp=Math.max(0,Math.round(bs.reduce((a,b)=>a+Math.max(0,b.hp),0)));const mx=bs.reduce((a,b)=>a+b.mhp,0);s+="<span style='color:#"+COLS[f].toString(16).padStart(6,"0")+"'>"+NAMES[f]+(f===myF?"(나)":"")+" "+(W.teams[f].alive?Math.round(hp/mx*100)+"%":"탈락")+"</span>  "}
- const m=Math.floor(W.t/60),sc2=Math.floor(W.t%60);s+="<br>시간 "+m+":"+String(sc2).padStart(2,"0");
+ const m=Math.floor(W.t/60),sc2=Math.floor(W.t%60);s+="<br>금화 "+W.gold[myF]+" · 군비 Lv."+W.up[myF]+" · 월급 "+Math.ceil(W.payT)+"초 · 중립성 "+W.bld.filter(b=>b.type==="npol"&&b.team===myF).length+"/5<br>시간 "+m+":"+String(sc2).padStart(2,"0");
  s+="<br>"+NAMES[myF]+" 영웅 Lv."+me.lvl+"  체력 "+Math.max(0,Math.round(me.hp))+"/"+Math.round(me.mhp)+(me.dead?"  (부활 대기 "+Math.ceil(me.rs)+"초)":"")+"<br>Q 폭발: "+(me.qcd>0?Math.ceil(me.qcd)+"초":"사용 가능");
  hud.innerHTML=s;if(W.msg!==lastMsg){lastMsg=W.msg;msgT=3}msg.textContent=msgT>0?W.msg:""}
 function frame(now){requestAnimationFrame(frame);try{const dt=Math.min(0.1,(now-last)/1000);last=now;if(!W)return;acc+=dt;let n=0;while(acc>=0.05&&n<4){stepGame(0.05);acc-=0.05;n++}msgT-=dt;W.alpha=acc/0.05;
