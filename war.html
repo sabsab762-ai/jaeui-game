@@ -87,14 +87,14 @@ function mercTrain(W,hh,v){const hi=W.heroes.indexOf(hh),lcap=Math.min(10,Math.m
 function mercXp(W,hh,v){const hi=W.heroes.indexOf(hh);for(const t of W.troops){const lcap=Math.min(10,Math.max(1,hh.lvl-1));if(!t.mer||t.oi!==hi||t.hp<=0||t.lvl>=lcap)continue;t.xp+=v*0.6;while(t.xp>=30+t.lvl*22&&t.lvl<lcap){t.xp-=30+t.lvl*22;t.lvl++;t.mhp*=1.07;t.hp+=t.mhp*0.07;t.dmg*=1.06;t.spn="용병 "+t.mn+" Lv."+t.lvl;if(hh.player)W.msg="용병 "+t.mn+" 레벨 "+t.lvl}const sl=hh.msl&&hh.msl[t.slot];if(sl){sl.lv=t.lvl;sl.xp=t.xp}}}
 function aiMerc(W,k){for(const hh of W.heroes){if(hh.team!==k||hh.player||hh.dead||hh.hp<=0)continue;ensureSl(hh);const hi=W.heroes.indexOf(hh);for(let s=0;s<2;s++){if(hh.msl[s].mk>=0)continue;if(W.troops.some(t=>t.mer&&t.oi===hi&&t.slot===s&&t.hp>0))continue;const sl=hh.msl[s];if(sl.mk<0)sl.mk=(W.r()*MT.length)|0;spawnMerc(W,hh,s)}}}
 const MERC_COST=450,MERC_COST2=650,MERC_UP=[300,450,650,900,1200];
-function gaugeAdd(W,t,v){if(t<0||t>2||!W.teams[t]||!W.teams[t].alive)return;W.gg=W.gg||[0,0,0];W.gr=W.gr||[false,false,false];if(W.gg[t]>=100)return;W.gg[t]=Math.min(100,W.gg[t]+v);if(W.gg[t]>=100&&!W.gr[t]){W.gr[t]=true;if(W.me&&W.me.team===t)W.msg="★ 진영 게이지 100! 궁극기 준비 완료"}}
+function gaugeAdd(W,t,v){if(t<0||t>2||!W.teams[t]||!W.teams[t].alive)return;W.gg=W.gg||[0,0,0];W.gr=W.gr||[false,false,false];if(W.gg[t]>=100)return;if(W.gc&&W.gc[t]>W.t)v*=0.5;W.gg[t]=Math.min(100,W.gg[t]+v);if(W.gg[t]>=100&&!W.gr[t]){W.gr[t]=true;if(W.me&&W.me.team===t)W.msg="★ 진영 게이지 100! 궁극기 준비 완료"}}
 const ULTN=["성역 선포","질풍의 부름","재의 폭풍"],ULTK=["h","r","s"];
 function castUlt(W,team,x,y){W.gg=W.gg||[0,0,0];W.gr=W.gr||[false,false,false];W.gu=W.gu||[0,0,0];if(!W.gr[team]||W.gu[team]>=3||W.winner!==null)return "궁극기 준비 안 됨 (게이지 100 필요)";
  const K=ULTK[team];let tx=x,ty=y,R=420,wt=3,dur=5;
  if(K==="s"){if(tx===undefined){const h0=W.heroes.find(h=>h.team===team&&!h.dead&&h.hp>0);const ox=h0?h0.x:0,oy=h0?h0.y:0;let best=null,bd=1e9;for(const e of all(W)){if(e.team===team||e.hp<=0||e.dead)continue;const d=Math.hypot(e.x-ox,e.y-oy);if(d<bd){bd=d;best=e}}if(!best)return "대상이 없어";tx=best.x;ty=best.y}}
  else if(K==="h"){let bb=null,bd=1e9;for(const q of W.bld){if(q.team!==team||q.hp<=0||(q.type!=="castle"&&q.type!=="npol"))continue;const d=tx===undefined?(q.type==="castle"?0:1e8):Math.hypot(q.x-tx,q.y-ty);if(d<bd){bd=d;bb=q}}if(!bb)return "지킬 성이 없어";tx=bb.x;ty=bb.y;R=380;wt=0.5;dur=8}
  else{tx=0;ty=0;R=0;wt=0;dur=10}
- W.gg[team]=0;W.gr[team]=false;W.gu[team]++;W.zn=W.zn||[];W.zn.push({team:team,k:K,x:tx,y:ty,r:R,w:wt,t:dur,tk:0});if(K!=="r")ring(W,tx,ty,R,K==="h"?0xfff0a0:0xff6030);
+ W.gg[team]=0;W.gr[team]=false;W.gu[team]++;W.gc=W.gc||[0,0,0];W.gc[team]=W.t+60;W.zn=W.zn||[];W.zn.push({team:team,k:K,x:tx,y:ty,r:R,w:wt,t:dur,tk:0});if(K!=="r")ring(W,tx,ty,R,K==="h"?0xfff0a0:0xff6030);
  W.msg=(K==="s"?"🌪 ":K==="h"?"🛡 ":"💨 ")+FAC[team].name+" 진영 궁극기 '"+ULTN[team]+"' 발동!"+(K==="s"?" 3초 뒤 시작":"")+" ("+W.gu[team]+"/3회)";return W.msg}
 function stepUlt(W,dt){if(W.zn&&W.zn.length){for(const z of W.zn){if(z.w>0){const a=z.w;z.w-=dt;if(((z.w*2)|0)!==((a*2)|0))ring(W,z.x,z.y,z.r,0xffb060);continue}z.t-=dt;z.tk-=dt;if(z.tk<=0){z.tk=0.5;
  if(z.k==="s"){ring(W,z.x,z.y,z.r,0xff4020);for(const e of all(W)){if(e.team===z.team||e.hp<=0||e.dead)continue;if(Math.hypot(e.x-z.x,e.y-z.y)<z.r){damage(W,e,e.mhp*(e.kind==="hero"?0.04:0.03),z.team);e.slow=Math.max(e.slow||0,1)}}}
@@ -284,7 +284,7 @@ function autoShop(W,u){if(!u||u.dead||u.hp<=0)return;const t=u.team;ensureInv(u)
  for(const id of ORD){const it=itemOf(id);if(!it||u.items.includes(id))continue;const free=it.slot===2?(u.items[2]===null||u.items[3]===null):u.items[it.slot]===null;if(!free)continue;if(W.gold[t]>=it.cost){const r=buy(W,u,id);if(u.player&&r.indexOf("구매!")>=0)W.msg="자동 구매: "+r;return}}
  if(W.gold[t]>=1500&&W.up[t]<12){const home=W.bld.find(b=>b.team===t&&b.type==="castle"&&b.hp>0);if(home&&Math.hypot(home.x-u.x,home.y-u.y)<=700){const r=buy(W,u,"army");if(u.player&&r.indexOf("군비")===0)W.msg="자동 구매: "+r}}
  if(W.gold[t]>=3500&&W.up[t]<12){W.gold[t]-=300;W.up[t]++}}
-function step(W,dt){if(W.winner!==null)return;W.t+=dt;stepUlt(W,dt);W.gtm=(W.gtm||0)+dt;if(W.gtm>=10){W.gtm-=10;for(const f of W.teams)if(f.alive)gaugeAdd(W,f.id,1)}stepDrops(W,dt);
+function step(W,dt){if(W.winner!==null)return;W.t+=dt;stepUlt(W,dt);W.gtm=(W.gtm||0)+dt;if(W.gtm>=10){W.gtm-=10;for(const f of W.teams)if(f.alive)gaugeAdd(W,f.id,1+W.bld.filter(q=>q.type==="npol"&&q.team===f.id&&q.hp>0).length)}stepDrops(W,dt);
  if(!W.sealInit){W.sealInit=1;for(const b of W.bld)if(b.spec)for(const t of W.troops)if(t.camp===b.sgid){t.inv=true;t.seal=1}}
  if(W.auto&&W.auto.sh&&W.me){W.ast=(W.ast||0)-dt;if(W.ast<=0){W.ast=3;autoShop(W,W.me)}}
  if(!W.sealMsg&&W.t>=360){W.sealMsg=1;for(const t of W.troops)if(t.seal){t.inv=false;t.seal=0}W.msg="🔓 특수 성의 봉인이 풀렸다! 수호 간부도 깨어났어. 쓰러뜨리면 점령할 수 있어"}
@@ -575,7 +575,7 @@ S.prev={q:me.qcd||0,sk:sk.slice(),l:me.lvl||1,d:!!me.dead,w:W.winner}};
 return S})();
 addEventListener("pointerdown",()=>SFX.init());addEventListener("keydown",()=>SFX.init());
 let ggEl=null;function updGG(){if(!ggEl){ggEl=document.createElement("div");ggEl.id="gg";ggEl.style.cssText="position:fixed;left:50%;top:46px;transform:translateX(-50%);z-index:5;width:230px;background:rgba(8,12,20,.8);border:1px solid #678;border-radius:8px;padding:3px 8px;color:#dfe8f5;font:12px sans-serif;pointer-events:none;text-align:center";ggEl.innerHTML='<div id="ggt"></div><div style="height:6px;background:#223;border-radius:3px;margin-top:2px"><div id="ggb" style="height:6px;width:0;background:#e8a030;border-radius:3px"></div></div>';document.body.appendChild(ggEl)}
-const v=(W.gg&&W.gg[myF])||0;ggEl.querySelector("#ggt").textContent="진영 게이지 "+Math.floor(v)+"/100"+(v>=100?" ★ 준비됨 (X 키)":"");ggEl.querySelector("#ggb").style.width=v+"%";ggEl.querySelector("#ggb").style.background=v>=100?"#ffd24a":"#e8a030"}
+const v=(W.gg&&W.gg[myF])||0;ggEl.querySelector("#ggt").textContent=["성역 선포","질풍의 부름","재의 폭풍"][myF]+" "+Math.floor(v)+"/100 · "+((W.gu&&W.gu[myF])||0)+"/3회"+(v>=100?" ★ 준비됨 (X 키)":(W.gc&&W.gc[myF]>W.t?" (획득 절반)":""));ggEl.querySelector("#ggb").style.width=v+"%";ggEl.querySelector("#ggb").style.background=v>=100?"#ffd24a":"#e8a030"}
 function stepGame(dt){for(const u of W.heroes.concat(W.troops)){u.px=u.x;u.py=u.y}WARC.step(W,dt);for(const e of W.ev){const me=W.me;if(e[3]===myF){if(me&&Math.hypot(e[0]-me.x,e[1]-me.y)<400&&e[2]>=1)spawnNum(e[0],e[1],e[2],"#ff5050")}else if(me&&Math.hypot(e[0]-me.x,e[1]-me.y)<600&&e[2]>=1)spawnNum(e[0],e[1],e[2],"#ffd24a")}SFX.tick(W,myF);updGG();W.ev.length=0}
 const mm=document.getElementById("mm"),mg=mm.getContext("2d");
 function drawMM(){mg.clearRect(0,0,180,180);mg.fillStyle="rgba(10,14,10,0.85)";mg.fillRect(0,0,180,180);const k=180/8640;
