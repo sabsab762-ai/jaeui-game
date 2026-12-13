@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>재의 기사 — 3진영 기지전</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b0f14;overflow:hidden;font-family:sans-serif;color:#eee}canvas{display:block}#hud{position:fixed;left:10px;top:10px;font-size:14px;line-height:1.5;background:rgba(0,0,0,.45);padding:8px 12px;border-radius:8px}#msg{position:fixed;left:0;right:0;top:12%;text-align:center;font-size:26px;font-weight:bold;text-shadow:0 0 6px #000}#mm{position:fixed;right:10px;bottom:10px;width:180px;height:180px;border:2px solid #556;border-radius:6px}#shop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,14,22,.94);border:2px solid #7a8;border-radius:10px;padding:14px 18px;display:none;min-width:360px;font-size:14px}#shop button{display:block;width:100%;margin:4px 0;padding:6px 10px;text-align:left;background:#1d2a3a;color:#eee;border:1px solid #567;border-radius:6px;cursor:pointer;font-size:14px}#shop button:hover{background:#2c4058}#err{position:fixed;left:10px;bottom:10px;color:#f66;font-size:12px;max-width:50%}#end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:30px;background:rgba(0,0,0,.55);text-align:center}#help{position:fixed;left:10px;bottom:40px;font-size:12px;opacity:.7}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><div id="hud"></div><div id="msg"></div><canvas id="mm" width="180" height="180"></canvas><div id="err"></div><div id="end"></div><div id="shop"></div><div id="help">우클릭: 이동/공격 · Q 또는 좌클릭: 폭발 · B: 상점 · 상성: 장창>기병>궁병>장창 · S: 정지 · R: 다시 · 미니맵 클릭: 이동</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><div id="hud"></div><div id="msg"></div><canvas id="mm" width="180" height="180"></canvas><div id="err"></div><div id="end"></div><div id="shop"></div><div id="help">우클릭: 이동/공격 · Q 또는 좌클릭: 폭발 · B: 상점 · 주소 뒤에 ?f=진영(0~2)&h=영웅(0~2) · 상성: 장창>기병>궁병>장창 · S: 정지 · R: 다시 · 미니맵 클릭: 이동</div>
 <script type="module">
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
@@ -11,6 +11,10 @@ const FAC=[
  {id:0,name:"인간",col:0x4a7bd1,hero:{hp:535,dmg:35,spd:150,rng:70,aoe:1.0},troop:{hp:92.6,dmg:9.26,spd:95,rng:40}},
  {id:1,name:"엘프",col:0x3fae5a,hero:{hp:455,dmg:38.1,spd:165,rng:260,aoe:0.9},troop:{hp:74.1,dmg:10.6,spd:100,rng:200}},
  {id:2,name:"오크",col:0xc4572b,hero:{hp:588,dmg:33.3,spd:140,rng:70,aoe:1.0},troop:{hp:107.8,dmg:9.8,spd:90,rng:40}}];
+const HC=[
+ [{hp:620,dmg:34,spd:145,rng:70,aoe:1.0},{hp:430,dmg:42,spd:150,rng:300,aoe:1.1,pc:0xff7a30},{hp:450,dmg:38,spd:155,rng:340,aoe:0.9,pc:0xe8e0a0}],
+ [{hp:470,dmg:40,spd:165,rng:340,aoe:0.9,pc:0xc8f0a0},{hp:400,dmg:28,spd:155,rng:280,aoe:1.0,heal:1,pc:0x80ffc0},{hp:460,dmg:38,spd:165,rng:360,aoe:0.9,pc:0xd0e8ff}],
+ [{hp:650,dmg:36,spd:140,rng:70,aoe:1.0},{hp:640,dmg:34,spd:145,rng:70,aoe:1.0},{hp:440,dmg:40,spd:140,rng:300,aoe:1.1,pc:0xff5030}]];
 function rngf(s){let a=s>>>0||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function newW(seed,o){o=o||{};const pm=o.pm||[0,1,2];const W={t:0,r:rngf(seed),teams:[],heroes:[],troops:[],bld:[],winner:null,log:[],cap:o.cap||1500,msg:""};
  FAC.forEach(f=>{W.teams.push({id:f.id,alive:true,kills:0});const hx=POS[pm[f.id]][0],hy=POS[pm[f.id]][1];const cx=CEN[0]-hx,cy=CEN[1]-hy,cl=Math.hypot(cx,cy);const ux=cx/cl,uy=cy/cl;
@@ -18,12 +22,12 @@ function newW(seed,o){o=o||{};const pm=o.pm||[0,1,2];const W={t:0,r:rngf(seed),t
   W.bld.push({team:f.id,type:"barracks",x:hx-uy*160,y:hy+ux*160,hp:1600,mhp:1600,dmg:0,rng:0,cd:0,sp:W.r()*12,r:60});
   POS.filter((_,i)=>i!==pm[f.id]).forEach(o=>{const dx=o[0]-hx,dy=o[1]-hy,dl=Math.hypot(dx,dy);W.bld.push({team:f.id,type:"tower",tier:1,x:hx+dx/dl*1000,y:hy+dy/dl*1000,hp:1500,mhp:1500,dmg:30,rng:340,cd:0,r:40})});
   W.bld.push({team:f.id,type:"tower",tier:2,x:hx+ux*520,y:hy+uy*520,hp:1800,mhp:1800,dmg:36,rng:350,cd:0,r:44});
-  for(let k=0;k<3;k++){const h=f.hero;W.heroes.push({team:f.id,kind:"hero",x:hx+k*40+(W.r()-.5)*300,y:hy-40+k*40+(W.r()-.5)*300,hp:h.hp,mhp:h.hp,dmg:h.dmg*(0.93+W.r()*0.14),spd:h.spd*(0.9+W.r()*0.2),rng:h.rng,cd:0,qcd:W.r()*6,lvl:1,xp:0,dead:false,rs:0,hx:hx,hy:hy,aoe:h.aoe})}
+  for(let k=0;k<3;k++){const h=HC[f.id][k];W.heroes.push({team:f.id,kind:"hero",pcol:h.pc,heal:h.heal,x:hx+k*40+(W.r()-.5)*300,y:hy-40+k*40+(W.r()-.5)*300,hp:h.hp,mhp:h.hp,dmg:h.dmg*(0.93+W.r()*0.14),spd:h.spd*(0.9+W.r()*0.2),rng:h.rng,cd:0,qcd:W.r()*6,lvl:1,xp:0,dead:false,rs:0,hx:hx,hy:hy,aoe:h.aoe})}
  });
  W.camps=CAMPS.map(c=>({id:c.id,rt:0}));for(const c of CAMPS)spawnCamp(W,c);
  NPOL.forEach(p=>W.bld.push({type:"npol",n:p.n,x:p.x,y:p.y,hp:1200,mhp:1200,team:-1,r:60,gold:p.g,dmg:0,cd:0,rng:0}));
  W.gold=[600,600,600];W.up=[0,0,0];W.payT=30;
- if(o.player!==undefined){const h=W.heroes.find(x=>x.team===o.player);h.player=true;h.order=null;h.x=POS[pm[o.player]][0]+60;h.y=POS[pm[o.player]][1]-60;h.qcd=0;h.spd=FAC[o.player].hero.spd;W.me=h}
+ if(o.player!==undefined){const h=W.heroes.filter(x=>x.team===o.player)[o.hi||0];h.player=true;h.order=null;h.x=POS[pm[o.player]][0]+60;h.y=POS[pm[o.player]][1]-60;h.qcd=0;W.me=h}
  return W}
 const all=W=>W.heroes.concat(W.troops);
 function nearest(list,x,y,team,maxd){let b=null,bd=maxd;for(const u of list){if(u.team===team||u.hp<=0||u.dead)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<bd){bd=d;b=u}}return b}
@@ -82,6 +86,7 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;
  for(const b of liveB){b.hit=Math.max(0,(b.hit||0)-dt);if(b.dmg>0){b.cd-=dt;if(b.cd<=0){const t=nearest(U,b.x,b.y,b.team,b.rng);if(t){b.cd=0.8;b.shot={x:t.x,y:t.y,t:0.2};damage(W,t,b.dmg,b.team)}}}}
  for(const u of U){u.hit=Math.max(0,(u.hit||0)-dt);if(u.fx)u.fx=Math.max(0,u.fx-dt);if(u.dead){u.rs-=dt;if(u.rs<=0){u.dead=false;u.hp=u.mhp;u.x=u.hx;u.y=u.hy;u.order=null;if(u.player)W.msg="부활했다!"}continue}if(u.hp<=0)continue;
   u.cd-=dt;if(u.kind==="hero")u.qcd-=dt;
+  if(u.heal&&!u.dead){for(const a of U){if(a.team===u.team&&a.hp>0&&!a.dead&&a.hp<a.mhp&&Math.hypot(a.x-u.x,a.y-u.y)<380)a.hp=Math.min(a.mhp,a.hp+a.mhp*0.025*dt)}}
   if(u.mon){const e=nearest(U,u.x,u.y,u.team,330);const hd=Math.hypot(u.x-u.hx,u.y-u.hy);if(e&&hd<650){const d=Math.hypot(e.x-u.x,e.y-u.y);if(d>u.rng)move(u,e.x,e.y,dt,u.rng*0.8);else if(u.cd<=0){u.cd=1.1;u.swing=0.2;u.face=Math.atan2(e.y-u.y,e.x-u.x);damage(W,e,u.dmg,3)}}else if(hd>40){move(u,u.hx,u.hy,dt,10);if(u.hp<u.mhp)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.1*dt)}continue}
   if(u.player){const home=Math.hypot(u.x-u.hx,u.y-u.hy);if(home<260)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.04*dt);if(u.regen)u.hp=Math.min(u.mhp,u.hp+u.mhp*u.regen*dt);
    const o=u.order;
@@ -122,7 +127,7 @@ const NAMES=["인간","엘프","오크"],COLS=[0x4a7bd1,0x3fae5a,0xc4572b],CASTL
 const errBox=document.getElementById("err");
 function showErr(m){window.__err=(window.__err||"")+"|"+m;errBox.textContent=window.__err.slice(-300)}
 addEventListener("error",e=>showErr(e.message));addEventListener("unhandledrejection",e=>showErr(String(e.reason)));
-const q=new URLSearchParams(location.search);let myF=+(q.get("f")||0);if(!(myF>=0&&myF<=2))myF=0;
+const q=new URLSearchParams(location.search);let myF=+(q.get("f")||0);if(!(myF>=0&&myF<=2))myF=0;let myH=+(q.get("h")||0);if(!(myH>=0&&myH<=2))myH=0;
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0f14);scene.fog=new THREE.Fog(0x0b0f14,95,210);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.5,400);
@@ -138,7 +143,7 @@ const meshes=new Map();let W=null,acc=0,last=performance.now(),msgT=0,lastMsg=""
 const floaters=[],texCache=new Map();
 function numTex(v,col){const k=v+col;if(texCache.has(k))return texCache.get(k);const c=document.createElement("canvas");c.width=128;c.height=64;const g=c.getContext("2d");g.font="bold 44px sans-serif";g.textAlign="center";g.lineWidth=6;g.strokeStyle="#000";g.strokeText(v,64,46);g.fillStyle=col;g.fillText(v,64,46);const t=new THREE.CanvasTexture(c);texCache.set(k,t);return t}
 function labelSprite(text,col){const c=document.createElement("canvas");c.width=512;c.height=96;const g=c.getContext("2d");g.font="bold 44px sans-serif";g.textAlign="center";g.lineWidth=8;g.strokeStyle="#000";g.strokeText(text,256,62);g.fillStyle=col;g.fillText(text,256,62);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(30,5.6,1);return sp}
-const HN=[["철벽 기사","불꽃 마법사","성채 궁수"],["달그늘 사냥꾼","숲의 치유사","달빛 궁수"],["광전사","도끼 투사","주술사"]];
+const HN=[["철벽 기사","불꽃 마법사","성채 궁수"],["달그늘 사냥꾼","숲의 치유사","달빛 궁수"],["광전사","도끼 투사","불꽃 주술사"]];
 function lab(t,c,y,k){const s=labelSprite(t,c);if(k)s.scale.set(14,2.6,1);s.position.set(0,y,0);return s}
 function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:0.75})}
 // ===== 모델 불러오기 (KayKit Adventurers, CC0) =====
@@ -160,6 +165,15 @@ const KIT={
  t0:{m:"Knight",keep:["1H_Sword","Badge_Shield"],sc:2.3,atk:"1H_Melee_Attack_Stab",cast:"Cheer"},
  h1:{m:"Rogue_Hooded",keep:["1H_Crossbow"],sc:3.0,atk:"1H_Ranged_Shoot",cast:"Throw"},
  t1:{m:"Rogue",keep:["1H_Crossbow"],sc:2.25,atk:"1H_Ranged_Shoot",cast:"Throw"},
+ H00:{m:"Knight",keep:["1H_Sword","Round_Shield"],sc:3.1,atk:"1H_Melee_Attack_Slice_Horizontal",cast:"2H_Melee_Attack_Spin"},
+ H01:{m:"Mage",keep:["2H_Staff"],sc:3.0,atk:"Spellcast_Shoot",cast:"Spellcast_Raise",tint:0xe0a0a0},
+ H02:{m:"Rogue_Hooded",keep:["1H_Crossbow"],sc:3.0,atk:"1H_Ranged_Shoot",cast:"Throw"},
+ H10:{m:"Rogue_Hooded",keep:["1H_Crossbow"],sc:3.0,atk:"1H_Ranged_Shoot",cast:"Throw",tint:0xa8e0b8},
+ H11:{m:"Mage",keep:["Spellbook"],sc:3.0,atk:"Spellcast_Shoot",cast:"Spellcast_Raise",tint:0xa8e8c0},
+ H12:{m:"Rogue",keep:["1H_Crossbow"],sc:3.0,atk:"1H_Ranged_Shoot",cast:"Throw",tint:0xc8e0f0},
+ H20:{m:"Barbarian",keep:["2H_Axe"],sc:3.3,atk:"2H_Melee_Attack_Chop",cast:"2H_Melee_Attack_Spin",tint:0xe0a890},
+ H21:{m:"Barbarian",keep:["1H_Axe","Barbarian_Round_Shield"],sc:3.1,atk:"1H_Melee_Attack_Chop",cast:"2H_Melee_Attack_Spin",tint:0xd8b090},
+ H22:{m:"Mage",keep:["2H_Staff"],sc:3.2,atk:"Spellcast_Shoot",cast:"Spellcast_Raise",tint:0xe09060},
  h2:{m:"Barbarian",keep:["2H_Axe"],sc:3.3,atk:"2H_Melee_Attack_Chop",cast:"2H_Melee_Attack_Spin",tint:0xc8e0a8},
  t2:{m:"Barbarian",keep:["1H_Axe","Barbarian_Round_Shield"],sc:2.6,atk:"1H_Melee_Attack_Chop",cast:"Cheer",tint:0xc8e0a8}};
 const status=document.getElementById("end");status.style.display="flex";status.textContent="모델 불러오는 중… (처음엔 20~40초 걸릴 수 있어)";
@@ -187,7 +201,7 @@ function makeMesh(u){const g=new THREE.Group();const col=CC(u.team);let top=3;
  else if(u.type==="castle"){const bm=bmodel("castle"+u.team,13,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(14,8,14,col,0,4,0),box(7,6,7,0xcccccc,0,11,0));top=16}g.add(lab(CASTLE[u.team],"#"+col.toString(16).padStart(6,"0"),top+4))}
  else if(u.type==="barracks"){const bm=bmodel("barracks"+u.team,6,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(10,5,8,col,0,2.5,0));const r=new THREE.Mesh(new THREE.ConeGeometry(7,3,4),mat(0x553322));r.position.y=6.5;r.rotation.y=Math.PI/4;r.castShadow=true;g.add(r);top=10}}
  else if(u.type==="tower"){const bm=bmodel((u.tier===2?"towerB":"twr")+u.team,u.tier===2?16:14,true);if(bm){g.add(bm);top=bm.userData.h+1;g.add(lab(u.tier===2?"2차 타워":"1차 타워","#"+col.toString(16).padStart(6,"0"),top+3,1))}else{const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2.6,11,10),mat(col));b.position.y=5.5;b.castShadow=true;const t=new THREE.Mesh(new THREE.ConeGeometry(3.2,3,10),mat(0x222222));t.position.y=12.5;t.castShadow=true;g.add(b,t);top=15}}
- else{const tt=u.tt||"f";const key=u.mon?"m_"+u.tt:u.kind==="hero"?"h"+u.team:tt==="f"?(u.team===1?"f1":"t"+u.team):tt==="a"?(u.team===1?"t1":"a"+u.team):"tb"+u.team;const cm=charModel(key);
+ else{const tt=u.tt||"f";const key=u.mon?"m_"+u.tt:u.kind==="hero"?"H"+u.team+W.heroes.filter(x=>x.team===u.team).indexOf(u):tt==="f"?(u.team===1?"f1":"t"+u.team):tt==="a"?(u.team===1?"t1":"a"+u.team):"tb"+u.team;const cm=charModel(key);
   if(cm){g.add(cm.root);g.userData.cm=cm;top=cm.kit.sc*1.95+1}
   else{const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.5,3.4,10),mat(col));b.position.y=1.7;g.add(b);top=u.kind==="hero"?6:3.4}
   const disc=new THREE.Mesh(new THREE.RingGeometry(u.kind==="hero"?1.7:1.2,u.kind==="hero"?2.1:1.5,24),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:0.9}));disc.rotation.x=-Math.PI/2;disc.position.y=0.12;g.add(disc);
@@ -215,7 +229,7 @@ function sync(dt){const list=W.heroes.concat(W.troops,W.bld);const seen=new Set(
   const vis=!(u.dead||u.hp<=0);m.visible=vis;if(!vis)continue;if(!u.type){const dxc=u.x*S-camT.x,dzc=u.y*S-camT.z;if(dxc*dxc+dzc*dzc>170*170){m.visible=false;continue}}
   {let rx=u.x,ry=u.y;if(u.px!==undefined&&!u.type&&Math.hypot(u.x-u.px,u.y-u.py)<150){const al=Math.max(0,Math.min(1,W.alpha||0));rx=u.px+(u.x-u.px)*al;ry=u.py+(u.y-u.py)*al}m.position.set(rx*S,H(rx*S,ry*S),ry*S);if(u.face!==undefined&&!u.type){const tg=-u.face+Math.PI/2;let df=tg-m.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));m.rotation.y+=df*Math.min(1,dt*14)}}
   animate(m,u,dt);
-  if(u.shot&&u.shot!==u._ls){u._ls=u.shot;const sy0=u.type?m.userData.top:3.6;spawnProj(u.x*S,H(u.x*S,u.y*S)+sy0,u.y*S,u.shot.x*S,H(u.shot.x*S,u.shot.y*S)+3,u.shot.y*S,u.type?0xffc84a:COLS[u.team],!!u.type)}
+  if(u.shot&&u.shot!==u._ls){u._ls=u.shot;const sy0=u.type?m.userData.top:3.6;spawnProj(u.x*S,H(u.x*S,u.y*S)+sy0,u.y*S,u.shot.x*S,H(u.shot.x*S,u.shot.y*S)+3,u.shot.y*S,u.type?0xffc84a:(u.pcol||COLS[u.team]),!!u.type||!!u.pcol&&u.rng>250)}
   const r=Math.max(0,Math.min(1,u.hp/u.mhp));const hb=m.userData.hb;hb.userData.fg.scale.x=Math.max(0.001,r);hb.userData.fg.position.x=-(1-r)*hb.userData.w/2;hb.userData.fg.material.color.setHex(u.team===myF?0x44dd55:0xdd4444);
   const flash=u.hit>0;if(m.userData.fl!==flash){m.userData.fl=flash;m.traverse(o=>{if(o.material&&o.material.emissive){o.material.emissive.setHex(flash?0xff3322:0);o.material.emissiveIntensity=flash?0.5:0}})}
   if(m.userData.ring){const rg=m.userData.ring;if(u.fx>0){rg.visible=true;const k=1-u.fx/0.4;rg.scale.setScalar(170*S*(0.3+k*0.7));rg.material.opacity=1-k}else rg.visible=false}
@@ -240,7 +254,7 @@ function sync(dt){const list=W.heroes.concat(W.troops,W.bld);const seen=new Set(
  if(BM.castle2){const cm=bmodel("castle2",22,true);cm.traverse(o=>{if(o.isMesh)o.material.color.setHex(0x6a5a88)});dk.add(cm);for(const [ax,az] of [[-12,-12],[12,-12],[-12,12],[12,12]]){const tw=bmodel("tower2",11,true);tw.traverse(o=>{if(o.isMesh)o.material.color.setHex(0x54446e)});tw.position.set(ax,0,az);dk.add(tw)}}
  const eye=new THREE.PointLight(0xaa44ff,60,40);eye.position.set(0,26,0);dk.add(eye);dk.add(lab("마왕성","#c58bff",34));scene.add(dk)}
 function spawnNum(x,y,v,col){if(floaters.length>50)return;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(Math.round(v),col),transparent:true,depthTest:false}));sp.scale.set(4,2,1);sp.position.set(x*S,7,y*S);scene.add(sp);floaters.push({sp,t:0})}
-function start(){for(const [u,m] of meshes){scene.remove(m);if(m.userData.shot)scene.remove(m.userData.shot)}meshes.clear();W=WARC.newW((Math.random()*1e9)|0,{pm:[0,1,2],player:myF});W.ev=[];document.getElementById("end").style.display="none"}
+function start(){for(const [u,m] of meshes){scene.remove(m);if(m.userData.shot)scene.remove(m.userData.shot)}meshes.clear();W=WARC.newW((Math.random()*1e9)|0,{pm:[0,1,2],player:myF,hi:myH});W.ev=[];document.getElementById("end").style.display="none"}
 function stepGame(dt){for(const u of W.heroes.concat(W.troops)){u.px=u.x;u.py=u.y}WARC.step(W,dt);for(const e of W.ev){const me=W.me;if(e[3]===myF){if(me&&Math.hypot(e[0]-me.x,e[1]-me.y)<400&&e[2]>=1)spawnNum(e[0],e[1],e[2],"#ff5050")}else if(me&&Math.hypot(e[0]-me.x,e[1]-me.y)<600&&e[2]>=1)spawnNum(e[0],e[1],e[2],"#ffd24a")}W.ev.length=0}
 const mm=document.getElementById("mm"),mg=mm.getContext("2d");
 function drawMM(){mg.clearRect(0,0,180,180);mg.fillStyle="rgba(10,14,10,0.85)";mg.fillRect(0,0,180,180);const k=180/8640;
