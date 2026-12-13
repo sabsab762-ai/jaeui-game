@@ -17,8 +17,8 @@ const POS=[[1350,6750],[7290,6750],[4320,1607]],CEN=[4320,5036],MS={m:{hp:260,dm
  [[3300,4300],[5340,4300],[2200,3700],[6440,3700],[3500,7300],[5140,7300],[2400,6200],[6240,6200]].forEach((p,i)=>L.push({id:"k"+i,x:p[0],y:p[1],spec:[["m",3]],rt0:90}));return L})(),NPOL=[{n:"서리바람 보루",x:600,y:3600,g:300},{n:"돌이빨 요새",x:8040,y:3600,g:300},{n:"잿가지 탑",x:4320,y:8100,g:350},{n:"봉화곶 등대성",x:7940,y:700,g:350},{n:"은빛 종탑 수도원",x:700,y:700,g:400}];
 const FAC=[
  {id:0,name:"인간",col:0x4a7bd1,hero:{hp:535,dmg:35,spd:150,rng:70,aoe:1.0},troop:{hp:92.6,dmg:9.6,spd:95,rng:40}},
- {id:1,name:"엘프",col:0x3fae5a,hero:{hp:455,dmg:38.1,spd:165,rng:260,aoe:0.9},troop:{hp:82,dmg:11,spd:100,rng:200}},
- {id:2,name:"오크",col:0xc4572b,hero:{hp:588,dmg:33.3,spd:140,rng:70,aoe:1.0},troop:{hp:102,dmg:9.6,spd:90,rng:40}}];
+ {id:1,name:"엘프",col:0x3fae5a,hero:{hp:455,dmg:37,spd:165,rng:260,aoe:0.9},troop:{hp:78,dmg:10.6,spd:100,rng:200}},
+ {id:2,name:"오크",col:0xc4572b,hero:{hp:600,dmg:35,spd:142,rng:70,aoe:1.0},troop:{hp:106,dmg:10.2,spd:92,rng:40}}];
 const ROLE={tank:{hp:680,dmg:32,spd:140,rng:70,aoe:1.0,arm:30,acd:1.0,crit:0.03,reg:0.006,mp:150,mpr:2},bruiser:{hp:610,dmg:37,spd:148,rng:70,aoe:1.0,arm:22,acd:0.9,crit:0.06,reg:0.005,mp:160,mpr:2},assassin:{hp:460,dmg:46,spd:170,rng:70,aoe:0.9,arm:14,acd:0.75,crit:0.12,reg:0.004,mp:180,mpr:2.5},marks:{hp:450,dmg:40,spd:158,rng:340,aoe:0.9,arm:12,acd:0.8,crit:0.1,reg:0.004,mp:170,mpr:2.5},mage:{hp:420,dmg:44,spd:148,rng:300,aoe:1.15,arm:10,acd:1.1,crit:0.04,reg:0.004,mp:300,mpr:4},healer:{hp:420,dmg:28,spd:155,rng:280,aoe:1.0,heal:1,arm:12,acd:1.1,crit:0.03,reg:0.005,mp:280,mpr:4}};
 const HER=[
  [["카엘","철벽 기사","tank"],["베르","불꽃 마법사","mage"],["리온","성채 궁수","marks"],["마르타","성직 수호자","healer"],["세드릭","창기병","bruiser"],["브란","대장장이","tank"],["레인","그림자 검객","assassin"],["아델","도적","assassin"],["도미닉","폭약병","mage"],["이사벨","서리 마녀","mage"],["오스윈","소환사","mage"]],
