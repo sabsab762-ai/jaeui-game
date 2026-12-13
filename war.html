@@ -1,5 +1,5 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>재의 기사 — 3진영 기지전</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b0f14;overflow:hidden;font-family:sans-serif;color:#eee}canvas{display:block}#hud{position:fixed;left:10px;top:10px;font-size:14px;line-height:1.5;background:rgba(0,0,0,.45);padding:8px 12px;border-radius:8px}#msg{position:fixed;left:0;right:0;top:12%;text-align:center;font-size:26px;font-weight:bold;text-shadow:0 0 6px #000}#mm{position:fixed;right:10px;bottom:10px;width:180px;height:180px;border:2px solid #556;border-radius:6px}#shop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,14,22,.94);border:2px solid #7a8;border-radius:10px;padding:14px 18px;display:none;min-width:360px;font-size:14px}#shop button{display:block;width:100%;margin:4px 0;padding:6px 10px;text-align:left;background:#1d2a3a;color:#eee;border:1px solid #567;border-radius:6px;cursor:pointer;font-size:14px}#shop button:hover{background:#2c4058}#err{position:fixed;left:10px;bottom:10px;color:#f66;font-size:12px;max-width:50%}#end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:30px;background:rgba(0,0,0,.55);text-align:center}#help{position:fixed;left:10px;bottom:40px;font-size:12px;opacity:.7}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><div id="hud"></div><div id="msg"></div><canvas id="mm" width="180" height="180"></canvas><div id="err"></div><div id="end"></div><div id="shop"></div><div id="help">우클릭: 이동/공격 · Q 또는 좌클릭: 폭발 · B: 상점 · 주소 뒤에 ?f=진영(0~2)&h=영웅(0~2) · 상성: 장창>기병>궁병>장창 · S: 정지 · R: 다시 · 미니맵 클릭: 이동</div>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>재의 기사 — 3진영 기지전</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b0f14;overflow:hidden;font-family:sans-serif;color:#eee}canvas{display:block}#hud{position:fixed;left:10px;top:10px;font-size:14px;line-height:1.5;background:rgba(0,0,0,.45);padding:8px 12px;border-radius:8px}#msg{position:fixed;left:0;right:0;top:12%;text-align:center;font-size:26px;font-weight:bold;text-shadow:0 0 6px #000}#mm{position:fixed;right:10px;bottom:10px;width:180px;height:180px;border:2px solid #556;border-radius:6px}#shop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,14,22,.94);border:2px solid #7a8;border-radius:10px;padding:14px 18px;display:none;min-width:360px;font-size:14px}#shop button{display:block;width:100%;margin:4px 0;padding:6px 10px;text-align:left;background:#1d2a3a;color:#eee;border:1px solid #567;border-radius:6px;cursor:pointer;font-size:14px}#shop button:hover{background:#2c4058}#pick{position:fixed;inset:0;display:none;background:rgba(8,12,20,.96);z-index:5;overflow:auto;padding:20px;box-sizing:border-box}#pick h2{margin:0 0 10px}#pick .fb,#pick .hb{display:inline-block;margin:4px;padding:8px 14px;background:#1d2a3a;color:#eee;border:2px solid #567;border-radius:8px;cursor:pointer;font-size:15px}#pick .hb{width:180px;text-align:left;vertical-align:top}#pick .fb:hover,#pick .hb:hover{background:#2c4058}#err{position:fixed;left:10px;bottom:10px;color:#f66;font-size:12px;max-width:50%}#end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:30px;background:rgba(0,0,0,.55);text-align:center}#help{position:fixed;left:10px;bottom:40px;font-size:12px;opacity:.7}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body><div id="hud"></div><div id="msg"></div><canvas id="mm" width="180" height="180"></canvas><div id="err"></div><div id="end"></div><div id="shop"></div><div id="pick"></div><div id="help">우클릭: 이동/공격 · Q 또는 좌클릭: 폭발 · B: 상점 · 주소 뒤에 ?f=진영(0~2)&h=영웅(0~2) · 상성: 장창>기병>궁병>장창 · S: 정지 · R: 다시 · 미니맵 클릭: 이동</div>
 <script type="module">
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
@@ -7,15 +7,20 @@ import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 function makeWar3(){
 const POS=[[1350,6750],[7290,6750],[4320,1607]],CEN=[4320,5036],MS={m:{hp:260,dmg:14,rng:50,spd:85,gold:40,xp:30},e:{hp:650,dmg:26,rng:60,spd:85,gold:90,xp:60},g:{hp:1200,dmg:40,rng:70,spd:80,gold:250,xp:120},B:{hp:6500,dmg:75,rng:100,spd:75,gold:1500,xp:400},M:{hp:2200,dmg:55,rng:80,spd:80,gold:300,xp:150},G:{hp:3600,dmg:70,rng:90,spd:78,gold:500,xp:260},S:{hp:1500,dmg:85,rng:320,spd:75,gold:350,xp:170},A:{hp:1300,dmg:90,rng:60,spd:140,gold:320,xp:160},P:{hp:1800,dmg:45,rng:260,spd:72,gold:350,xp:170},D:{hp:4200,dmg:60,rng:80,spd:60,gold:420,xp:220}},
  CAMPS=(()=>{const L=[];const nn=[[1350,4320],[7290,4320],[4320,6750],[5900,2900],[2800,2900]];nn.forEach((p,i)=>L.push({id:"n"+i,x:p[0]+260,y:p[1]-200,spec:[["e",3]],rt0:120}));[[2300,5200],[6340,5200],[3000,3600],[5640,3600],[4320,3000],[1900,2300],[6740,2300],[4320,8000]].forEach((p,i)=>L.push({id:"j"+i,x:p[0],y:p[1],spec:[["m",4]],rt0:90}));L.push({id:"boss",x:4320,y:4725,spec:[["B",1]],rt0:420});
- const DN=["재의 옥좌","비명의 회랑","검은 등불 방","뼈 도서관","녹슨 대장간","거울 못","마지막 문"],GNM=["벨자르","시리엘라","모르간","카스파","그라돈","리비아","자하르"],MNM=["그림발","도르마","렉사르","네페라","볼칸","이쉬타","쿠로스","데모라","슈마르","팔크","오르가","제카"];DN.forEach((n,i)=>{const a=i/7*Math.PI*2-Math.PI/2;L.push({id:"g"+i,x:4320+Math.cos(a)*620,y:4725+Math.sin(a)*620,spec:[["G",1]],rt0:300,nm:GNM[i]+"("+n+"의 간부)"})});
- for(let i=0;i<12;i++){const a=(i+0.5)/12*Math.PI*2;L.push({id:"M"+i,x:4320+Math.cos(a)*2500,y:4725+Math.sin(a)*2300,spec:[["M",1],["m",2]],rt0:200,nm:MNM[i]+"(마족군 장군)"})}
- const MB=[["S","아스모라","마족 고위법사"],["A","카르멜","마족 암살자"],["P","올피스","마족 암흑사제"],["D","바르가","마족 거수"],["S","이브릴","마족 고위법사"],["A","섀도르","마족 암살자"],["P","말리체","마족 암흑사제"],["D","투그라","마족 거수"]];
- MB.forEach((b,i)=>{const a=(i+0.25)/8*Math.PI*2;L.push({id:"b"+i,x:4320+Math.cos(a)*1500,y:4725+Math.sin(a)*1400,spec:[[b[0],1],["m",2]],rt0:240,nm:b[1]+"("+b[2]+")"})});
+ const MBN={S:["고위법사",["아스모라","이브릴","루지엘"]],A:["암살자",["카르멜","섀도르","니암"]],P:["암흑사제",["올피스","말리체","세르파"]],D:["거수",["바르가","투그라","골마"]]};
+ const DN=["재의 옥좌","비명의 회랑","검은 등불 방","뼈 도서관","녹슨 대장간","거울 못","마지막 문"],GNM=["벨자르","시리엘라","모르간","카스파","그라돈","리비아","자하르"],MNM0=["그림발","도르마","렉사르","네페라","볼칸","이쉬타","쿠로스","데모라","슈마르","팔크","오르가","제카"];DN.forEach((n,i)=>{const a=i/7*Math.PI*2-Math.PI/2;L.push({id:"g"+i,x:4320+Math.cos(a)*620,y:4725+Math.sin(a)*620,spec:[["G",1]],rt0:300,nm:GNM[i]+"("+n+"의 간부)"})});
+ for(let i=0;i<12;i++){const a=(i+0.5)/12*Math.PI*2;L.push({id:"M"+i,x:4320+Math.cos(a)*2500,y:4725+Math.sin(a)*2300,rm:1,rt0:200})}
+ for(let i=0;i<8;i++){const a=(i+0.25)/8*Math.PI*2;L.push({id:"b"+i,x:4320+Math.cos(a)*1500,y:4725+Math.sin(a)*1400,rb:1,rt0:240})}
  [[3300,4300],[5340,4300],[2200,3700],[6440,3700],[3500,7300],[5140,7300],[2400,6200],[6240,6200]].forEach((p,i)=>L.push({id:"k"+i,x:p[0],y:p[1],spec:[["m",3]],rt0:90}));return L})(),NPOL=[{n:"서리바람 보루",x:1350,y:4320,g:300},{n:"돌이빨 요새",x:7290,y:4320,g:300},{n:"잿가지 탑",x:4320,y:6750,g:350},{n:"봉화곶 등대성",x:5900,y:2900,g:350},{n:"은빛 종탑 수도원",x:2800,y:2900,g:400}];
 const FAC=[
  {id:0,name:"인간",col:0x4a7bd1,hero:{hp:535,dmg:35,spd:150,rng:70,aoe:1.0},troop:{hp:92.6,dmg:9.26,spd:95,rng:40}},
  {id:1,name:"엘프",col:0x3fae5a,hero:{hp:455,dmg:38.1,spd:165,rng:260,aoe:0.9},troop:{hp:74.1,dmg:10.6,spd:100,rng:200}},
  {id:2,name:"오크",col:0xc4572b,hero:{hp:588,dmg:33.3,spd:140,rng:70,aoe:1.0},troop:{hp:107.8,dmg:9.8,spd:90,rng:40}}];
+const ROLE={tank:{hp:680,dmg:32,spd:140,rng:70,aoe:1.0},bruiser:{hp:610,dmg:37,spd:148,rng:70,aoe:1.0},assassin:{hp:460,dmg:46,spd:170,rng:70,aoe:0.9},marks:{hp:450,dmg:40,spd:158,rng:340,aoe:0.9},mage:{hp:420,dmg:44,spd:148,rng:300,aoe:1.15},healer:{hp:420,dmg:28,spd:155,rng:280,aoe:1.0,heal:1}};
+const HER=[
+ [["카엘","철벽 기사","tank"],["베르","불꽃 마법사","mage"],["리온","성채 궁수","marks"],["마르타","성직 수호자","healer"],["세드릭","창기병","bruiser"],["브란","대장장이","tank"],["레인","그림자 검객","assassin"],["아델","도적","assassin"],["도미닉","폭약병","mage"],["이사벨","서리 마녀","mage"],["오스윈","소환사","mage"]],
+ [["미라","달그늘 사냥꾼","marks"],["요한","숲의 치유사","healer"],["실바","달빛 궁수","marks"],["엘더","나무 정령","tank"],["리리엔","덩굴 마녀","mage"],["로한","야수 소환사","bruiser"],["아라","달그림자 검객","assassin"],["이솔데","별 점술사","healer"],["타리온","숲 수호자","tank"],["파엘","매 기수","marks"],["핀","요정 도적","assassin"]],
+ [["세라","광전사","bruiser"],["고르카","도끼 투사","tank"],["우르샤","불꽃 주술사","mage"],["그롬","늑대 기수","assassin"],["샤가","주술사","mage"],["두라","해골 토템술사","healer"],["볼쿤","대지 분쇄자","tank"],["크라스","약탈자","assassin"],["투르","전쟁 북술사","healer"],["벨라","독 투척꾼","marks"],["마그나","거대 용병","bruiser"]]];
 const HC=[
  [{hp:620,dmg:34,spd:145,rng:70,aoe:1.0},{hp:430,dmg:42,spd:150,rng:300,aoe:1.1,pc:0xff7a30},{hp:450,dmg:38,spd:155,rng:340,aoe:0.9,pc:0xe8e0a0}],
  [{hp:470,dmg:40,spd:165,rng:340,aoe:0.9,pc:0xc8f0a0},{hp:400,dmg:28,spd:155,rng:280,aoe:1.0,heal:1,pc:0x80ffc0},{hp:460,dmg:38,spd:165,rng:360,aoe:0.9,pc:0xd0e8ff}],
@@ -27,12 +32,16 @@ function newW(seed,o){o=o||{};const pm=o.pm||[0,1,2];const W={t:0,r:rngf(seed),t
   W.bld.push({team:f.id,type:"barracks",x:hx-uy*160,y:hy+ux*160,hp:1600,mhp:1600,dmg:0,rng:0,cd:0,sp:W.r()*12,r:60});
   POS.filter((_,i)=>i!==pm[f.id]).forEach(o=>{const dx=o[0]-hx,dy=o[1]-hy,dl=Math.hypot(dx,dy);W.bld.push({team:f.id,type:"tower",tier:1,x:hx+dx/dl*1000,y:hy+dy/dl*1000,hp:1500,mhp:1500,dmg:30,rng:340,cd:0,r:40})});
   W.bld.push({team:f.id,type:"tower",tier:2,x:hx+ux*520,y:hy+uy*520,hp:1800,mhp:1800,dmg:36,rng:350,cd:0,r:44});
-  for(let k=0;k<3;k++){const h=HC[f.id][k];W.heroes.push({team:f.id,kind:"hero",pcol:h.pc,heal:h.heal,x:hx+k*40+(W.r()-.5)*300,y:hy-40+k*40+(W.r()-.5)*300,hp:h.hp,mhp:h.hp,dmg:h.dmg*(0.93+W.r()*0.14),spd:h.spd*(0.9+W.r()*0.2),rng:h.rng,cd:0,qcd:W.r()*6,lvl:1,xp:0,dead:false,rs:0,hx:hx,hy:hy,aoe:h.aoe})}
+  const pk=[];if(o.player===f.id)pk.push(Math.max(0,Math.min(10,o.hi||0)));while(pk.length<3){const c=(W.r()*11)|0;if(!pk.includes(c))pk.push(c)}
+  pk.forEach((hid,k)=>{const he=HER[f.id][hid],rl=ROLE[he[2]],vf=0.95+(hid%4)*0.03,df=1.03-(hid%4)*0.02;W.heroes.push({team:f.id,kind:"hero",hid:hid,hn:he[0]+"("+he[1]+")",role:he[2],pcol:rl.rng>250?(he[2]==="mage"?(f.id===2?0xff5030:0xff7a30):he[2]==="healer"?0x80ffc0:(f.id===1?0xc8f0a0:0xe8e0a0)):undefined,heal:rl.heal,x:hx+k*40+(W.r()-.5)*300,y:hy-40+k*40+(W.r()-.5)*300,hp:rl.hp*vf,mhp:rl.hp*vf,dmg:rl.dmg*df*(0.97+W.r()*0.06),spd:rl.spd*(0.95+W.r()*0.1),rng:rl.rng,cd:0,qcd:W.r()*6,lvl:1,xp:0,dead:false,rs:0,hx:hx,hy:hy,aoe:rl.aoe})})
  });
- W.camps=CAMPS.map(c=>({id:c.id,rt:0}));for(const c of CAMPS)spawnCamp(W,c);
+ {const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=(W.r()*(i+1))|0;const t=a[i];a[i]=a[j];a[j]=t}return a};
+ const MNM=sh(MNM0);const keepM=new Set(sh([...Array(12).keys()]).slice(0,7)),keepB=new Set(sh([...Array(8).keys()]).slice(0,6));const tys=["S","A","P","D"];const used={};let mi=0;
+ W.cd=[];for(const c0 of CAMPS){const c=Object.assign({},c0);if(c.rm){const i=+c.id.slice(1);if(!keepM.has(i))continue;c.spec=[["M",1],["m",2]];c.nm=MNM[mi++]+"(마족군 장군)"}else if(c.rb){const i=+c.id.slice(1);if(!keepB.has(i))continue;const ty=tys[(W.r()*4)|0];const pl=MBN[ty][1];used[ty]=used[ty]||0;c.spec=[[ty,1],["m",2]];c.nm=pl[used[ty]++%pl.length]+"(마족 "+MBN[ty][0]+")"}W.cd.push(c)}
+ W.camps=W.cd.map(c=>({id:c.id,rt:0}));for(const c of W.cd)spawnCamp(W,c)}
  NPOL.forEach(p=>W.bld.push({type:"npol",n:p.n,x:p.x,y:p.y,hp:1200,mhp:1200,team:-1,r:60,gold:p.g,dmg:0,cd:0,rng:0}));
  W.gold=[600,600,600];W.up=[0,0,0];W.payT=30;
- if(o.player!==undefined){const h=W.heroes.filter(x=>x.team===o.player)[o.hi||0];h.player=true;h.order=null;h.x=POS[pm[o.player]][0]+60;h.y=POS[pm[o.player]][1]-60;h.qcd=0;W.me=h}
+ if(o.player!==undefined){const h=W.heroes.filter(x=>x.team===o.player)[0];h.player=true;h.order=null;h.x=POS[pm[o.player]][0]+60;h.y=POS[pm[o.player]][1]-60;h.qcd=0;W.me=h}
  return W}
 const all=W=>W.heroes.concat(W.troops);
 function nearestNM(list,x,y,team,maxd){let b=null,bd=maxd;for(const u of list){if(u.team===team||u.hp<=0||u.dead)continue;const d=Math.hypot(u.x-x,u.y-y);if(u.mon&&d>90)continue;if(d<bd){bd=d;b=u}}return b}
@@ -86,7 +95,7 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;
  kinds.forEach((ty,k)=>{let hp=f.hp,dmg=f.dmg,rng=f.rng,spd=f.spd;if(ty==="f"){if(rg){hp*=1.15;dmg*=0.8;rng=45}}else if(ty==="a"){if(!rg){hp*=0.75;dmg*=0.9;rng=200}}else{hp*=3;dmg*=1.6;rng=60;spd*=0.85}
   W.troops.push({team:b.team,kind:"troop",tt:ty,x:b.x+(k%3)*16-16,y:b.y+8+((k/3)|0)*16,hp:hp*bonus,mhp:hp*bonus,dmg:dmg*bonus,spd:spd,rng:rng,cd:0})})}}}
  for(const f of FAC){const t1=W.bld.filter(b=>b.team===f.id&&b.tier===1&&b.hp>0).length,t2=W.bld.filter(b=>b.team===f.id&&b.tier===2&&b.hp>0).length;for(const b of W.bld){if(b.team!==f.id)continue;b.inv=false}}
- for(const c of W.camps){const cd=CAMPS.find(q=>q.id===c.id);if(!W.troops.some(t=>t.camp===c.id&&t.hp>0)){c.rt-=dt;if(c.rt<=0){spawnCamp(W,cd);c.rt=cd.rt0}}else c.rt=cd.rt0}
+ for(const c of W.camps){const cd=W.cd.find(q=>q.id===c.id);if(!W.troops.some(t=>t.camp===c.id&&t.hp>0)){c.rt-=dt;if(c.rt<=0){spawnCamp(W,cd);c.rt=cd.rt0}}else c.rt=cd.rt0}
  W.payT-=dt;if(W.payT<=0){W.payT=30;const own=[0,0,0];for(const b of W.bld){if(b.type==="npol"&&b.team>=0)own[b.team]+=b.gold}for(let k=0;k<3;k++){W.gold[k]+=200+own[k];if(!(W.me&&W.me.team===k))while(W.gold[k]>=300){W.gold[k]-=300;W.up[k]++}}}
  const U=all(W);const liveB=W.bld.filter(b=>b.hp>0);const tgtB=liveB.filter(b=>!b.inv);
  for(const b of liveB){b.hit=Math.max(0,(b.hit||0)-dt);if(b.dmg>0){b.cd-=dt;if(b.cd<=0){const t=nearest(U,b.x,b.y,b.team,b.rng);if(t){b.cd=0.8;b.shot={x:t.x,y:t.y,t:0.2};damage(W,t,b.dmg,b.team)}}}}
@@ -122,7 +131,7 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;
  const al=W.teams.filter(f=>f.alive);if(al.length===1)W.winner=al[0].id;
  else if(W.t>=W.cap){let best=-1,bv=-1;for(const f of al){const v=W.bld.filter(b=>b.team===f.id).reduce((s,b)=>s+Math.max(0,b.hp),0);if(v>bv){bv=v;best=f.id}}W.winner=best;W.timeout=true}
 }
-return {FAC,POS,newW,step,cm,buy,ITEMS,castQ,pickAt,orderMove,orderAttack,mkObs:()=>OBS}}
+return {FAC,POS,newW,step,cm,buy,ITEMS,HER,ROLE,castQ,pickAt,orderMove,orderAttack,mkObs:()=>OBS}}
 const main=async function main(THREE,GLTFLoader,SkeletonUtils,makeWar3){
 const S=0.1,WS=8640,SZ=864,WARC=makeWar3();
 const BASES3=[[135,675],[729,675],[432,160.7]],CEN3=[432,472.5];
@@ -134,7 +143,7 @@ const NAMES=["인간","엘프","오크"],COLS=[0x4a7bd1,0x3fae5a,0xc4572b],CASTL
 const errBox=document.getElementById("err");
 function showErr(m){window.__err=(window.__err||"")+"|"+m;errBox.textContent=window.__err.slice(-300)}
 addEventListener("error",e=>showErr(e.message));addEventListener("unhandledrejection",e=>showErr(String(e.reason)));
-const q=new URLSearchParams(location.search);let myF=+(q.get("f")||0);if(!(myF>=0&&myF<=2))myF=0;let myH=+(q.get("h")||0);if(!(myH>=0&&myH<=2))myH=0;
+const q=new URLSearchParams(location.search);let myF=+(q.get("f")||0);if(!(myF>=0&&myF<=2))myF=0;let myH=+(q.get("h")||0);if(!(myH>=0&&myH<=10))myH=0;
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0f14);scene.fog=new THREE.Fog(0x0b0f14,95,210);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.5,400);
@@ -163,6 +172,12 @@ const KIT={
  m_g:{m:"Knight",keep:["2H_Sword"],sc:3.6,atk:"2H_Melee_Attack_Slice",cast:"Cheer",tint:0x8a60b0},
  m_G:{m:"Knight",keep:["2H_Sword"],sc:4.6,atk:"2H_Melee_Attack_Slice",cast:"Cheer",tint:0x6a3a90},
  m_M:{m:"Barbarian",keep:["2H_Axe"],sc:4.2,atk:"2H_Melee_Attack_Chop",cast:"2H_Melee_Attack_Spin",tint:0x9a5a70},
+ R_tank:{m:"Knight",keep:["1H_Sword","Round_Shield"],sc:3.2,atk:"1H_Melee_Attack_Slice_Horizontal",cast:"2H_Melee_Attack_Spin"},
+ R_bruiser:{m:"Barbarian",keep:["2H_Axe"],sc:3.2,atk:"2H_Melee_Attack_Chop",cast:"2H_Melee_Attack_Spin"},
+ R_assassin:{m:"Rogue",keep:["Knife","Knife_Offhand"],sc:3.0,atk:"1H_Melee_Attack_Stab",cast:"Throw"},
+ R_marks:{m:"Rogue_Hooded",keep:["1H_Crossbow"],sc:3.0,atk:"1H_Ranged_Shoot",cast:"Throw"},
+ R_mage:{m:"Mage",keep:["2H_Staff"],sc:3.0,atk:"Spellcast_Shoot",cast:"Spellcast_Raise"},
+ R_healer:{m:"Mage",keep:["Spellbook"],sc:3.0,atk:"Spellcast_Shoot",cast:"Spellcast_Raise"},
  m_S:{m:"Mage",keep:["2H_Staff"],sc:4.0,atk:"Spellcast_Shoot",cast:"Spellcast_Raise",tint:0xa050d0},
  m_A:{m:"Rogue",keep:["Knife"],sc:3.4,atk:"1H_Melee_Attack_Stab",cast:"Throw",tint:0x403050},
  m_P:{m:"Mage",keep:["Spellbook"],sc:3.8,atk:"Spellcast_Shoot",cast:"Spellcast_Raise",tint:0x8a5090},
@@ -201,9 +216,9 @@ status.textContent="건물·지형 불러오는 중…";status.style.display="fl
 await Promise.all(need.map(([k,p])=>new Promise(res=>loader.load(HB+p,g=>{BM[k]=g;res()},undefined,e=>{showErr("건물 모델 실패 "+k);res()}))));
 status.style.display="none";
 function bmodel(k,target,byH){const g=BM[k];if(!g)return null;const r=SkeletonUtils.clone(g.scene);const bx=new THREE.Box3().setFromObject(r);const sz=new THREE.Vector3();bx.getSize(sz);const s=target/(byH?sz.y:Math.max(sz.x,sz.z));r.scale.setScalar(s);const b2=new THREE.Box3().setFromObject(r);const ctr=new THREE.Vector3();b2.getCenter(ctr);r.position.set(-ctr.x,-b2.min.y,-ctr.z);r.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.material=o.material.clone()}});const w=new THREE.Group();w.add(r);w.userData.h=b2.max.y-b2.min.y;return w}
-function charModel(key){const kit=KIT[key],g=LOAD[kit.m];if(!g)return null;
+function charModel(key,tint){const kit=KIT[key],g=LOAD[kit.m];if(!g)return null;
  const root=SkeletonUtils.clone(g.scene);root.scale.setScalar(kit.sc);
- root.traverse(o=>{if(ACC.includes(o.name))o.visible=kit.keep.includes(o.name);if(o.isMesh||o.isSkinnedMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();if(kit.tint)o.material.color.setHex(kit.tint)}});
+ root.traverse(o=>{if(ACC.includes(o.name))o.visible=kit.keep.includes(o.name);if(o.isMesh||o.isSkinnedMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();if(tint!=null)o.material.color.setHex(tint);else if(kit.tint)o.material.color.setHex(kit.tint)}});
  const mixer=new THREE.AnimationMixer(root);const act={};for(const c of g.animations)act[c.name]=mixer.clipAction(c);
  return {root,mixer,act,kit,cur:null,lock:0,sw:false,fxs:false,lx:null,ly:null}}
 function play(a,name,once){if(a.cur===name&&!once)return;const n=a.act[name];if(!n)return;if(a.cur&&a.act[a.cur]&&a.cur!==name)a.act[a.cur].fadeOut(0.12);n.reset();if(once){n.setLoop(THREE.LoopOnce,1);n.clampWhenFinished=true}else{n.setLoop(THREE.LoopRepeat,Infinity)}n.fadeIn(0.12).play();a.cur=name}
@@ -214,14 +229,14 @@ function makeMesh(u){const g=new THREE.Group();const col=CC(u.team);let top=3;
  else if(u.type==="castle"){const bm=bmodel("castle"+u.team,13,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(14,8,14,col,0,4,0),box(7,6,7,0xcccccc,0,11,0));top=16}g.add(lab(CASTLE[u.team],"#"+col.toString(16).padStart(6,"0"),top+4))}
  else if(u.type==="barracks"){const bm=bmodel("barracks"+u.team,6,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(10,5,8,col,0,2.5,0));const r=new THREE.Mesh(new THREE.ConeGeometry(7,3,4),mat(0x553322));r.position.y=6.5;r.rotation.y=Math.PI/4;r.castShadow=true;g.add(r);top=10}}
  else if(u.type==="tower"){const bm=bmodel((u.tier===2?"towerB":"twr")+u.team,u.tier===2?16:14,true);if(bm){g.add(bm);top=bm.userData.h+1;g.add(lab(u.tier===2?"2차 타워":"1차 타워","#"+col.toString(16).padStart(6,"0"),top+3,1))}else{const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2.6,11,10),mat(col));b.position.y=5.5;b.castShadow=true;const t=new THREE.Mesh(new THREE.ConeGeometry(3.2,3,10),mat(0x222222));t.position.y=12.5;t.castShadow=true;g.add(b,t);top=15}}
- else{const tt=u.tt||"f";const key=u.mon?"m_"+u.tt:u.kind==="hero"?"H"+u.team+W.heroes.filter(x=>x.team===u.team).indexOf(u):tt==="f"?(u.team===1?"f1":"t"+u.team):tt==="a"?(u.team===1?"t1":"a"+u.team):"tb"+u.team;const cm=charModel(key);
+ else{const tt=u.tt||"f";const key=u.mon?"m_"+u.tt:u.kind==="hero"?"R_"+u.role:tt==="f"?(u.team===1?"f1":"t"+u.team):tt==="a"?(u.team===1?"t1":"a"+u.team):"tb"+u.team;let htint=null;if(u.kind==="hero"){const c0=new THREE.Color();c0.setHSL([0.6,0.33,0.03][u.team]+(u.hid%5)*0.012,0.32+(u.hid%3)*0.1,0.66+(u.hid%4)*0.07);htint=c0.getHex()}const cm=charModel(key,htint);
   if(cm){g.add(cm.root);g.userData.cm=cm;top=cm.kit.sc*1.95+1}
   else{const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.5,3.4,10),mat(col));b.position.y=1.7;g.add(b);top=u.kind==="hero"?6:3.4}
   const disc=new THREE.Mesh(new THREE.RingGeometry(u.kind==="hero"?1.7:1.2,u.kind==="hero"?2.1:1.5,24),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:0.9}));disc.rotation.x=-Math.PI/2;disc.position.y=0.12;g.add(disc);
   if(u.kind==="hero"){const ring=new THREE.Mesh(new THREE.RingGeometry(0.97,1,40),new THREE.MeshBasicMaterial({color:0xffdd44,side:THREE.DoubleSide,transparent:true,opacity:0.9}));ring.rotation.x=-Math.PI/2;ring.position.y=0.2;ring.visible=false;g.add(ring);g.userData.ring=ring;
    if(u.player){const m=new THREE.Mesh(new THREE.TorusGeometry(2.8,0.12,6,24),new THREE.MeshBasicMaterial({color:0xffe066}));m.rotation.x=Math.PI/2;m.position.y=0.15;g.add(m)}}}
  if(u.mon&&(u.tt==="B"||u.tt==="G"||u.tt==="M"||u.tt==="S"||u.tt==="A"||u.tt==="P"||u.tt==="D")){const sp=labelSprite(u.tt==="B"?"말카론(마왕)":u.nm||"마족군 장군",u.tt==="M"?"#e0a0b0":"#d9a0ff");sp.scale.set(u.tt==="B"?26:u.tt==="G"?26:20,u.tt==="B"?4.4:u.tt==="G"?3.4:2.2,1);sp.position.set(0,top+(u.tt==="B"?4:3.4),0);g.add(sp)}
- if(u.kind==="hero"){const idx=W.heroes.filter(x=>x.team===u.team).indexOf(u);const nm=HN[u.team][idx]||"영웅";const sp=labelSprite((u.player?"▼ ":"")+nm+(u.player?" (나)":""),u.player?"#ffe066":"#"+col.toString(16).padStart(6,"0"));sp.scale.set(20,2.8,1);sp.position.set(0,top+3.4,0);g.add(sp)}
+ if(u.kind==="hero"){const nm=u.hn||"영웅";const sp=labelSprite((u.player?"▼ ":"")+nm+(u.player?" (나)":""),u.player?"#ffe066":"#"+col.toString(16).padStart(6,"0"));sp.scale.set(20,2.8,1);sp.position.set(0,top+3.4,0);g.add(sp)}
  const hb=bar(u.type?10:(u.kind==="hero"?4:2.2),top);g.add(hb);g.userData.hb=hb;
  if(u.dmg>0&&u.type){const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffd24a}));ln.frustumCulled=false;ln.visible=false;scene.add(ln);g.userData.shot=ln}
  g.userData.top=top;scene.add(g);return g}
@@ -286,7 +301,10 @@ cv.addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});
 cv.addEventListener("mousedown",e=>{if(!W||W.winner!==null)return;const p=worldAt(e.clientX,e.clientY);if(!p)return;
  if(e.button===2){const t=WARC.pickAt(W,p.x,p.y,myF);if(t){WARC.orderAttack(W,W.me,t);W.mark={x:t.x,y:t.y,t:0.6}}else{WARC.orderMove(W,W.me,p.x,p.y);W.mark={x:p.x,y:p.y,t:0.6}}}
  else if(e.button===0){WARC.castQ(W,W.me)}});
-addEventListener("keydown",e=>{if(!W)return;const k=e.key.toLowerCase();if(k==="q")WARC.castQ(W,W.me);else if(k==="s"&&W.me)W.me.order=null;else if(k==="r")start();else if(k==="b")toggleShop()});
+addEventListener("keydown",e=>{if(!W)return;const k=e.key.toLowerCase();if(k==="q")WARC.castQ(W,W.me);else if(k==="s"&&W.me)W.me.order=null;else if(k==="r")showPicker();else if(k==="b")toggleShop()});
+const pickEl=document.getElementById("pick");const RN={tank:"탱커",bruiser:"근접 전사",assassin:"암살자",marks:"원거리 딜러",mage:"마법사",healer:"치유사"};const FN=["인간 · 재의 왕국","엘프 · 달그늘 숲","오크 · 잿불 부족"],FCL=["#4a7bd1","#3fae5a","#c4572b"];
+function showPicker(step,f){pickEl.style.display="block";if(step!==2){pickEl.innerHTML="<h2>진영을 고르세요</h2>"+FN.map((n,i)=>'<div class="fb" data-f="'+i+'" style="border-color:'+FCL[i]+'">'+n+"</div>").join("")+"<p>같은 진영 동료 2명은 중복 없이 자동으로 정해져요. 빈 자리는 AI가 맡아요.</p>"}else{myF=f;pickEl.innerHTML="<h2>"+FN[f]+" — 영웅 선택 (11명)</h2>"+WARC.HER[f].map((he,i)=>{const r=WARC.ROLE[he[2]];return '<div class="hb" data-h="'+i+'" style="border-color:'+FCL[f]+'"><b>'+he[0]+"</b> ("+he[1]+")<br>"+RN[he[2]]+" · 사거리 "+r.rng+"<br>체력 "+r.hp+" · 공격 "+r.dmg+"</div>"}).join("")+'<br><div class="fb" data-back="1">← 진영 다시 고르기</div>'}}
+pickEl.addEventListener("click",e=>{const b=e.target.closest("div[data-f],div[data-h],div[data-back]");if(!b)return;if(b.dataset.f!==undefined)showPicker(2,+b.dataset.f);else if(b.dataset.back)showPicker();else{myH=+b.dataset.h;pickEl.style.display="none";start()}});
 let shopOpen=false;const shopEl=document.getElementById("shop");
 function nm(id){const it=id&&WARC.ITEMS.find(x=>x.id===id);return it?it.n:"-"}
 function shopHtml(){const me=W.me,t=me.team;let s="<b>상점</b> (본성 근처에서 구매 · B 닫기)  금화 "+W.gold[t]+"<br><small>장착: 무기 "+nm(me.items&&me.items[0])+" · 방어구 "+nm(me.items&&me.items[1])+" · 악세 "+nm(me.items&&me.items[2])+" / "+nm(me.items&&me.items[3])+"</small>";
@@ -309,7 +327,7 @@ function frame(now){requestAnimationFrame(frame);try{const rawdt=(now-(window.__
  if(W.winner!==null){const e=document.getElementById("end");e.style.display="flex";e.textContent=(W.winner===myF?"승리! ":NAMES[W.winner]+" 진영 승리 ")+"(R 키로 다시 시작)"}
  renderer.render(scene,cam);if(window.__fin)renderer.getContext().finish();const P4=performance.now();const pf=window.__prof||(window.__prof={n:0,sim:0,sync:0,ui:0,rend:0});pf.n++;pf.sim+=P1-P0;pf.sync+=P2-P1;pf.ui+=P3-P2;pf.rend+=P4-P3}catch(e){showErr(String(e&&e.stack||e).slice(0,200))}}
 addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
-start();window.__w={R:renderer,scene,cam,W:()=>W,WARC,start,cast:()=>WARC.castQ(W,W.me),mouse:()=>mouse,worldAt,models:()=>Object.keys(LOAD).map(k=>[k,!!LOAD[k]])};requestAnimationFrame(frame);
+if(q.get("f")!==null)start();else showPicker();window.__w={R:renderer,scene,cam,W:()=>W,WARC,start,cast:()=>WARC.castQ(W,W.me),mouse:()=>mouse,worldAt,models:()=>Object.keys(LOAD).map(k=>[k,!!LOAD[k]])};requestAnimationFrame(frame);
 };
 main(THREE,GLTFLoader,SkeletonUtils,makeWar3).catch(e=>{document.getElementById("err").textContent="시작 실패: "+e});
 </script></body></html>
