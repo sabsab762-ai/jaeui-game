@@ -62,8 +62,8 @@ function applyItems(u){if(!u.base)u.base={mhp:u.mhp,dmg:u.dmg,spd:u.spd,lvl:u.lv
 function buy(W,u,id){if(!u||u.dead)return "쓰러진 상태에서는 살 수 없어";const team=u.team;const home=W.bld.find(b=>b.team===team&&b.type==="castle"&&b.hp>0);if(!home||Math.hypot(home.x-u.x,home.y-u.y)>700)return "상점은 본성 근처에서만 열려";
  if(id==="army"){if(W.gold[team]<300)return "금화 부족(300)";W.gold[team]-=300;W.up[team]++;return "군비 강화! 병사들이 강해졌어"}
  const it=ITEMS.find(x=>x.id===id);if(!it)return "없는 물건";u.items=u.items||[null,null,null,null];if(u.items.includes(id))return "이미 가지고 있어";
- let slot=it.slot;if(slot===2){slot=u.items[2]===null?2:u.items[3]===null?3:2}
- if(W.gold[team]<it.cost)return "금화 부족("+it.cost+")";W.gold[team]-=it.cost;u.items[slot]=id;applyItems(u);return it.n+" 구매!"}
+ let slot=it.slot;if(slot===2){slot=u.items[2]===null?2:u.items[3]===null?3:(u.acc=1-(u.acc||0))+2}
+ if(W.gold[team]<it.cost)return "금화 부족("+it.cost+")";W.gold[team]-=it.cost;let note="";const old=ITEMS.find(x=>x.id===u.items[slot]);if(old){const back=Math.floor(old.cost/2);W.gold[team]+=back;note=" ("+old.n+" 교체, "+back+"원 돌려받음)"}u.items[slot]=id;applyItems(u);return it.n+" 구매!"+note}
 function atk(W,u,t){let d=u.dmg;if(u.crit&&Math.random()<u.crit)d*=2;damage(W,t,d,u.team);if(u.ls&&u.hp>0)u.hp=Math.min(u.mhp,u.hp+d*u.ls)}
 function castQ(W,u){if(!u||u.dead||u.qcd>0)return false;u.qcd=6*(u.qm||1);u.fx=0.4;for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<170)damage(W,e,u.dmg*2.4*u.aoe*(u.qd||1),u.team);for(const b of W.bld)if(b.team!==u.team&&b.hp>0&&Math.hypot(b.x-u.x,b.y-u.y)<170+b.r)damage(W,b,u.dmg*1.2*u.aoe*(u.qd||1),u.team);return true}
 function pickAt(W,x,y,team){let b=null,bd=1e9;for(const u of all(W)){if(u.team===team||u.hp<=0||u.dead)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<70&&d<bd){bd=d;b=u}}if(b)return b;for(const u of W.bld){if(u.team===team||u.hp<=0||u.inv)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<u.r+40&&d<bd){bd=d;b=u}}return b}
