@@ -5,7 +5,8 @@ import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 function makeWar3(){
-const POS=[[1350,6750],[7290,6750],[4320,1607]],CEN=[4320,5036],NPOL=[{n:"서리바람 보루",x:1350,y:4320,g:300},{n:"돌이빨 요새",x:7290,y:4320,g:300},{n:"잿가지 탑",x:4320,y:6750,g:350},{n:"봉화곶 등대성",x:4320,y:1607,g:350},{n:"은빛 종탑 수도원",x:2800,y:2900,g:400}];
+const POS=[[1350,6750],[7290,6750],[4320,1607]],CEN=[4320,5036],MS={m:{hp:260,dmg:14,rng:50,spd:85,gold:40,xp:30},e:{hp:650,dmg:26,rng:60,spd:85,gold:90,xp:60},g:{hp:1200,dmg:40,rng:70,spd:80,gold:250,xp:120},B:{hp:6500,dmg:75,rng:100,spd:75,gold:1500,xp:400}},
+ CAMPS=(()=>{const L=[];const nn=[[1350,4320],[7290,4320],[4320,6750],[4320,1607],[2800,2900]];nn.forEach((p,i)=>L.push({id:"n"+i,x:p[0]+260,y:p[1]-200,spec:[["e",3]],rt0:120}));[[2300,5200],[6340,5200],[3000,3600],[5640,3600],[4320,3000],[1900,2300],[6740,2300],[4320,8000]].forEach((p,i)=>L.push({id:"j"+i,x:p[0],y:p[1],spec:[["m",4]],rt0:90}));L.push({id:"boss",x:4320,y:4725,spec:[["g",4],["B",1]],rt0:360});return L})(),NPOL=[{n:"서리바람 보루",x:1350,y:4320,g:300},{n:"돌이빨 요새",x:7290,y:4320,g:300},{n:"잿가지 탑",x:4320,y:6750,g:350},{n:"봉화곶 등대성",x:4320,y:1607,g:350},{n:"은빛 종탑 수도원",x:2800,y:2900,g:400}];
 const FAC=[
  {id:0,name:"인간",col:0x4a7bd1,hero:{hp:535,dmg:35,spd:150,rng:70,aoe:1.0},troop:{hp:92.6,dmg:9.26,spd:95,rng:40}},
  {id:1,name:"엘프",col:0x3fae5a,hero:{hp:455,dmg:38.1,spd:165,rng:260,aoe:0.9},troop:{hp:74.1,dmg:10.6,spd:100,rng:200}},
@@ -19,6 +20,7 @@ function newW(seed,o){o=o||{};const pm=o.pm||[0,1,2];const W={t:0,r:rngf(seed),t
   W.bld.push({team:f.id,type:"tower",tier:2,x:hx+ux*520,y:hy+uy*520,hp:1800,mhp:1800,dmg:36,rng:350,cd:0,r:44});
   for(let k=0;k<3;k++){const h=f.hero;W.heroes.push({team:f.id,kind:"hero",x:hx+k*40+(W.r()-.5)*300,y:hy-40+k*40+(W.r()-.5)*300,hp:h.hp,mhp:h.hp,dmg:h.dmg*(0.93+W.r()*0.14),spd:h.spd*(0.9+W.r()*0.2),rng:h.rng,cd:0,qcd:W.r()*6,lvl:1,xp:0,dead:false,rs:0,hx:hx,hy:hy,aoe:h.aoe})}
  });
+ W.camps=CAMPS.map(c=>({id:c.id,rt:0}));for(const c of CAMPS)spawnCamp(W,c);
  NPOL.forEach(p=>W.bld.push({type:"npol",n:p.n,x:p.x,y:p.y,hp:1200,mhp:1200,team:-1,r:60,gold:p.g,dmg:0,cd:0,rng:0}));
  W.gold=[600,600,600];W.up=[0,0,0];W.payT=30;
  if(o.player!==undefined){const h=W.heroes.find(x=>x.team===o.player);h.player=true;h.order=null;h.x=POS[pm[o.player]][0]+60;h.y=POS[pm[o.player]][1]-60;h.qcd=0;h.spd=FAC[o.player].hero.spd;W.me=h}
@@ -27,11 +29,12 @@ const all=W=>W.heroes.concat(W.troops);
 function nearest(list,x,y,team,maxd){let b=null,bd=maxd;for(const u of list){if(u.team===team||u.hp<=0||u.dead)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<bd){bd=d;b=u}}return b}
 function giveXp(W,team,x,y,v){let b=null,bd=700;for(const h of W.heroes){if(h.team!==team||h.dead)continue;const d=Math.hypot(h.x-x,h.y-y);if(d<bd){bd=d;b=h}}
  if(b&&b.lvl<18){b.xp+=v;while(b.xp>=30+b.lvl*22&&b.lvl<18){b.xp-=30+b.lvl*22;b.lvl++;b.mhp*=1.07;b.hp+=b.mhp*0.07;b.dmg*=1.06;if(b.player)W.msg="레벨 "+b.lvl}}}
+function spawnCamp(W,c){let k=0;for(const sp of c.spec){for(let i=0;i<sp[1];i++){const s=MS[sp[0]],a=k*2.4,rr=sp[0]==="B"?0:70+k*6;k++;const x=c.x+Math.cos(a)*rr,y=c.y+Math.sin(a)*rr;W.troops.push({team:3,kind:"troop",mon:true,tt:sp[0],camp:c.id,x:x,y:y,hx:x,hy:y,hp:s.hp,mhp:s.hp,dmg:s.dmg,spd:s.spd,rng:s.rng,cd:0})}}}
 function capture(W,b,team){if(b.team===team)return;b.team=team;b.hp=b.mhp;W.msg=FAC[team].name+"이(가) "+b.n+"을(를) 점령했다!";W.gold[team]+=b.gold;giveXp(W,team,b.x,b.y,60)}
-function damage(W,t,d,srcTeam){if(t.hp<=0||t.inv)return;t.hp-=d;t.hit=0.25;if(W.ev)W.ev.push([t.x,t.y,d,t.team]);if(t.hp<=0){if(t.type==="npol"){t.hp=1;capture(W,t,srcTeam);return}const v=t.kind==="hero"?45:t.kind==="troop"?8:(t.type==="castle"?150:80);giveXp(W,srcTeam,t.x,t.y,v);if(t.kind==="hero"){t.dead=true;t.rs=6+t.lvl*2;t.hp=0;t.order=null;if(t.player)W.msg="쓰러졌다! "+t.rs+"초 뒤 부활"}W.teams[srcTeam].kills++}}
+function damage(W,t,d,srcTeam){if(t.hp<=0||t.inv)return;t.hp-=d;t.hit=0.25;if(W.ev)W.ev.push([t.x,t.y,d,t.team]);if(t.hp<=0){if(t.type==="npol"){t.hp=1;capture(W,t,srcTeam);return}const ms=t.mon?MS[t.tt]:null;const v=ms?ms.xp:t.kind==="hero"?45:t.kind==="troop"?8:(t.type==="castle"?150:80);if(srcTeam<3){giveXp(W,srcTeam,t.x,t.y,v);if(ms){W.gold[srcTeam]+=ms.gold;if(t.tt==="B"){W.up[srcTeam]+=3;W.msg=FAC[srcTeam].name+"이(가) 마왕을 쓰러뜨렸다! 군비 +3"}}}if(t.kind==="hero"){t.dead=true;t.rs=6+t.lvl*2;t.hp=0;t.order=null;if(t.player)W.msg="쓰러졌다! "+t.rs+"초 뒤 부활"}if(W.teams[srcTeam])W.teams[srcTeam].kills++}}
 function mkObs(){const r=rngf(777);const P=POS,C=CEN,segs=[];for(const p of P)segs.push([p[0],p[1],C[0],C[1]]);segs.push([P[0][0],P[0][1],P[1][0],P[1][1]],[P[0][0],P[0][1],P[2][0],P[2][1]],[P[1][0],P[1][1],P[2][0],P[2][1]]);
  const dseg=(x,y)=>{let m=1e9;for(const s of segs){const dx=s[2]-s[0],dy=s[3]-s[1];const t=Math.max(0,Math.min(1,((x-s[0])*dx+(y-s[1])*dy)/(dx*dx+dy*dy)));m=Math.min(m,Math.hypot(x-s[0]-dx*t,y-s[1]-dy*t))}return m};
- const far=(x,y,bd,cd)=>{for(const p of P)if(Math.hypot(x-p[0],y-p[1])<bd)return false;for(const q of NPOL)if(Math.hypot(x-q.x,y-q.y)<450)return false;return Math.hypot(x-C[0],y-C[1])>=cd};
+ const far=(x,y,bd,cd)=>{for(const p of P)if(Math.hypot(x-p[0],y-p[1])<bd)return false;for(const q of NPOL)if(Math.hypot(x-q.x,y-q.y)<450)return false;for(const q of CAMPS)if(Math.hypot(x-q.x,y-q.y)<280)return false;return Math.hypot(x-C[0],y-C[1])>=cd};
  const L=[];let n=0;
  for(let i=0;i<20000&&n<520;i++){const x=150+r()*8340,y=150+r()*8340;if(!far(x,y,650,520)||dseg(x,y)<230)continue;const s=0.8+r()*0.5;const g=r()<0.3;L.push({x,y,r:(g?30:12)*s,k:g?1:0,v:(r()*2)|0,s,a:r()*6.28});n++}
  n=0;for(let i=0;i<20000&&n<150;i++){const x=150+r()*8340,y=150+r()*8340;if(!far(x,y,560,520)||dseg(x,y)<200)continue;L.push({x,y,r:20+r()*14,k:2,v:(r()*3)|0,s:1,a:r()*6.28});n++}
@@ -53,11 +56,13 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;
  kinds.forEach((ty,k)=>{let hp=f.hp,dmg=f.dmg,rng=f.rng,spd=f.spd;if(ty==="f"){if(rg){hp*=1.15;dmg*=0.8;rng=45}}else if(ty==="a"){if(!rg){hp*=0.75;dmg*=0.9;rng=200}}else{hp*=3;dmg*=1.6;rng=60;spd*=0.85}
   W.troops.push({team:b.team,kind:"troop",tt:ty,x:b.x+(k%3)*16-16,y:b.y+8+((k/3)|0)*16,hp:hp*bonus,mhp:hp*bonus,dmg:dmg*bonus,spd:spd,rng:rng,cd:0})})}}}
  for(const f of FAC){const t1=W.bld.filter(b=>b.team===f.id&&b.tier===1&&b.hp>0).length,t2=W.bld.filter(b=>b.team===f.id&&b.tier===2&&b.hp>0).length;for(const b of W.bld){if(b.team!==f.id)continue;b.inv=false}}
+ for(const c of W.camps){const cd=CAMPS.find(q=>q.id===c.id);if(!W.troops.some(t=>t.camp===c.id&&t.hp>0)){c.rt-=dt;if(c.rt<=0){spawnCamp(W,cd);c.rt=cd.rt0}}else c.rt=cd.rt0}
  W.payT-=dt;if(W.payT<=0){W.payT=30;const own=[0,0,0];for(const b of W.bld){if(b.type==="npol"&&b.team>=0)own[b.team]+=b.gold}for(let k=0;k<3;k++){W.gold[k]+=200+own[k];while(W.gold[k]>=300){W.gold[k]-=300;W.up[k]++}}}
  const U=all(W);const liveB=W.bld.filter(b=>b.hp>0);const tgtB=liveB.filter(b=>!b.inv);
  for(const b of liveB){b.hit=Math.max(0,(b.hit||0)-dt);if(b.dmg>0){b.cd-=dt;if(b.cd<=0){const t=nearest(U,b.x,b.y,b.team,b.rng);if(t){b.cd=0.8;b.shot={x:t.x,y:t.y,t:0.2};damage(W,t,b.dmg,b.team)}}}}
  for(const u of U){u.hit=Math.max(0,(u.hit||0)-dt);if(u.fx)u.fx=Math.max(0,u.fx-dt);if(u.dead){u.rs-=dt;if(u.rs<=0){u.dead=false;u.hp=u.mhp;u.x=u.hx;u.y=u.hy;u.order=null;if(u.player)W.msg="부활했다!"}continue}if(u.hp<=0)continue;
   u.cd-=dt;if(u.kind==="hero")u.qcd-=dt;
+  if(u.mon){const e=nearest(U,u.x,u.y,u.team,330);const hd=Math.hypot(u.x-u.hx,u.y-u.hy);if(e&&hd<650){const d=Math.hypot(e.x-u.x,e.y-u.y);if(d>u.rng)move(u,e.x,e.y,dt,u.rng*0.8);else if(u.cd<=0){u.cd=1.1;u.swing=0.2;u.face=Math.atan2(e.y-u.y,e.x-u.x);damage(W,e,u.dmg,3)}}else if(hd>40){move(u,u.hx,u.hy,dt,10);if(u.hp<u.mhp)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.1*dt)}continue}
   if(u.player){const home=Math.hypot(u.x-u.hx,u.y-u.hy);if(home<260)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.04*dt);
    const o=u.order;
    if(o&&o.tgt){const t=o.tgt;if(t.hp<=0||t.dead){u.order=null}else{const d=Math.hypot(t.x-u.x,t.y-u.y);const rr=u.rng+(t.r||0);if(d>rr)move(u,t.x,t.y,dt,rr*0.8);else if(u.cd<=0){u.cd=0.9;u.swing=0.2;u.face=Math.atan2(t.y-u.y,t.x-u.x);if(u.rng>100)u.shot={x:t.x,y:t.y,t:0.2};damage(W,t,u.dmg,u.team)}continue}}
@@ -92,7 +97,7 @@ const BASES3=[[135,675],[729,675],[432,160.7]],CEN3=[432,472.5];
 function sstep(a,b,v){const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 function H(x,z){let m=sstep(70,125,Math.hypot(x-CEN3[0],z-CEN3[1]));for(const p of BASES3)m*=sstep(55,110,Math.hypot(x-p[0],z-p[1]));
  const n=Math.sin(x*0.045)*Math.cos(z*0.037)*4.5+Math.sin(x*0.09+z*0.07)*2.6+Math.sin(z*0.06-x*0.05)*3.2+Math.sin(x*0.17)*Math.sin(z*0.15)*1.2;return Math.max(0,n+3)*m*2.4}
-const CC=t=>t>=0?COLS[t]:0xd8c050;
+const CC=t=>t>=0&&t<3?COLS[t]:t===3?0x9a4ad0:0xd8c050;
 const NAMES=["인간","엘프","오크"],COLS=[0x4a7bd1,0x3fae5a,0xc4572b],CASTLE=["첫불성 엠버가드","달그늘 나무성 루나시엘","잿불 요새 카르자크"];
 const errBox=document.getElementById("err");
 function showErr(m){window.__err=(window.__err||"")+"|"+m;errBox.textContent=window.__err.slice(-300)}
@@ -121,6 +126,10 @@ const KB="https://cdn.jsdelivr.net/gh/KayKit-Game-Assets/KayKit-Character-Pack-A
 const LOAD={Knight:null,Barbarian:null,Rogue_Hooded:null,Rogue:null,Mage:null};
 const ACC=["1H_Sword_Offhand","Badge_Shield","Rectangle_Shield","Round_Shield","Spike_Shield","1H_Sword","2H_Sword","1H_Axe_Offhand","Barbarian_Round_Shield","1H_Axe","2H_Axe","Mug","Spellbook","Spellbook_open","1H_Wand","2H_Staff","Knife_Offhand","1H_Crossbow","2H_Crossbow","Knife","Throwable"];
 const KIT={
+ m_m:{m:"Barbarian",keep:["1H_Axe"],sc:2.4,atk:"1H_Melee_Attack_Chop",cast:"Cheer",tint:0xb89880},
+ m_e:{m:"Barbarian",keep:["2H_Axe"],sc:3.1,atk:"2H_Melee_Attack_Chop",cast:"Cheer",tint:0xc07070},
+ m_g:{m:"Knight",keep:["2H_Sword"],sc:3.6,atk:"2H_Melee_Attack_Slice",cast:"Cheer",tint:0x8a60b0},
+ m_B:{m:"Barbarian",keep:["2H_Axe"],sc:7.5,atk:"2H_Melee_Attack_Chop",cast:"2H_Melee_Attack_Spin",tint:0x5a3080},
  f1:{m:"Rogue",keep:["Knife"],sc:2.25,atk:"1H_Melee_Attack_Stab",cast:"Throw"},
  a0:{m:"Rogue",keep:["1H_Crossbow"],sc:2.25,atk:"1H_Ranged_Shoot",cast:"Throw"},
  a2:{m:"Rogue",keep:["1H_Crossbow"],sc:2.25,atk:"1H_Ranged_Shoot",cast:"Throw",tint:0xc8e0a8},
@@ -158,12 +167,13 @@ function makeMesh(u){const g=new THREE.Group();const col=CC(u.team);let top=3;
  else if(u.type==="castle"){const bm=bmodel("castle"+u.team,13,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(14,8,14,col,0,4,0),box(7,6,7,0xcccccc,0,11,0));top=16}g.add(lab(CASTLE[u.team],"#"+col.toString(16).padStart(6,"0"),top+4))}
  else if(u.type==="barracks"){const bm=bmodel("barracks"+u.team,6,true);if(bm){g.add(bm);top=bm.userData.h+1}else{g.add(box(10,5,8,col,0,2.5,0));const r=new THREE.Mesh(new THREE.ConeGeometry(7,3,4),mat(0x553322));r.position.y=6.5;r.rotation.y=Math.PI/4;r.castShadow=true;g.add(r);top=10}}
  else if(u.type==="tower"){const bm=bmodel((u.tier===2?"towerB":"twr")+u.team,u.tier===2?16:14,true);if(bm){g.add(bm);top=bm.userData.h+1;g.add(lab(u.tier===2?"2차 타워":"1차 타워","#"+col.toString(16).padStart(6,"0"),top+3,1))}else{const b=new THREE.Mesh(new THREE.CylinderGeometry(2,2.6,11,10),mat(col));b.position.y=5.5;b.castShadow=true;const t=new THREE.Mesh(new THREE.ConeGeometry(3.2,3,10),mat(0x222222));t.position.y=12.5;t.castShadow=true;g.add(b,t);top=15}}
- else{const tt=u.tt||"f";const key=u.kind==="hero"?"h"+u.team:tt==="f"?(u.team===1?"f1":"t"+u.team):tt==="a"?(u.team===1?"t1":"a"+u.team):"tb"+u.team;const cm=charModel(key);
+ else{const tt=u.tt||"f";const key=u.mon?"m_"+u.tt:u.kind==="hero"?"h"+u.team:tt==="f"?(u.team===1?"f1":"t"+u.team):tt==="a"?(u.team===1?"t1":"a"+u.team):"tb"+u.team;const cm=charModel(key);
   if(cm){g.add(cm.root);g.userData.cm=cm;top=cm.kit.sc*1.95+1}
   else{const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.5,3.4,10),mat(col));b.position.y=1.7;g.add(b);top=u.kind==="hero"?6:3.4}
   const disc=new THREE.Mesh(new THREE.RingGeometry(u.kind==="hero"?1.7:1.2,u.kind==="hero"?2.1:1.5,24),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:0.9}));disc.rotation.x=-Math.PI/2;disc.position.y=0.12;g.add(disc);
   if(u.kind==="hero"){const ring=new THREE.Mesh(new THREE.RingGeometry(0.97,1,40),new THREE.MeshBasicMaterial({color:0xffdd44,side:THREE.DoubleSide,transparent:true,opacity:0.9}));ring.rotation.x=-Math.PI/2;ring.position.y=0.2;ring.visible=false;g.add(ring);g.userData.ring=ring;
    if(u.player){const m=new THREE.Mesh(new THREE.TorusGeometry(2.8,0.12,6,24),new THREE.MeshBasicMaterial({color:0xffe066}));m.rotation.x=Math.PI/2;m.position.y=0.15;g.add(m)}}}
+ if(u.mon&&(u.tt==="B"||u.tt==="g")){const sp=labelSprite(u.tt==="B"?"마왕":"마족 간부","#d9a0ff");sp.scale.set(u.tt==="B"?24:12,u.tt==="B"?4.4:2.2,1);sp.position.set(0,top+(u.tt==="B"?4:3.4),0);g.add(sp)}
  if(u.kind==="hero"){const idx=W.heroes.filter(x=>x.team===u.team).indexOf(u);const nm=HN[u.team][idx]||"영웅";const sp=labelSprite((u.player?"▼ ":"")+nm+(u.player?" (나)":""),u.player?"#ffe066":"#"+col.toString(16).padStart(6,"0"));sp.scale.set(14,2.6,1);sp.position.set(0,top+3.4,0);g.add(sp)}
  const hb=bar(u.type?10:(u.kind==="hero"?4:2.2),top);g.add(hb);g.userData.hb=hb;
  if(u.dmg>0&&u.type){const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffd24a}));ln.frustumCulled=false;ln.visible=false;scene.add(ln);g.userData.shot=ln}
@@ -182,7 +192,7 @@ function updProjs(dt){for(let i=projs.length-1;i>=0;i--){const p=projs[i];p.t+=d
 function sync(dt){const list=W.heroes.concat(W.troops,W.bld);const seen=new Set();
  for(const u of list){if(u.type&&u.hp<=0){const m=meshes.get(u);if(m){m.visible=false;if(m.userData.shot)m.userData.shot.visible=false}continue}
   let m=meshes.get(u);if(m&&u.type==="npol"&&m.userData.own!==u.team){scene.remove(m);meshes.delete(u);m=null}if(!m){m=makeMesh(u);meshes.set(u,m)}seen.add(u);
-  const vis=!(u.dead||u.hp<=0);m.visible=vis;if(!vis)continue;
+  const vis=!(u.dead||u.hp<=0);m.visible=vis;if(!vis)continue;if(!u.type){const dxc=u.x*S-camT.x,dzc=u.y*S-camT.z;if(dxc*dxc+dzc*dzc>170*170){m.visible=false;continue}}
   {let rx=u.x,ry=u.y;if(u.px!==undefined&&!u.type&&Math.hypot(u.x-u.px,u.y-u.py)<150){const al=Math.max(0,Math.min(1,W.alpha||0));rx=u.px+(u.x-u.px)*al;ry=u.py+(u.y-u.py)*al}m.position.set(rx*S,H(rx*S,ry*S),ry*S);if(u.face!==undefined&&!u.type){const tg=-u.face+Math.PI/2;let df=tg-m.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));m.rotation.y+=df*Math.min(1,dt*14)}}
   animate(m,u,dt);
   if(u.shot&&u.shot!==u._ls){u._ls=u.shot;const sy0=u.type?m.userData.top:3.6;spawnProj(u.x*S,H(u.x*S,u.y*S)+sy0,u.y*S,u.shot.x*S,H(u.shot.x*S,u.shot.y*S)+3,u.shot.y*S,u.type?0xffc84a:COLS[u.team],!!u.type)}
@@ -216,7 +226,7 @@ const mm=document.getElementById("mm"),mg=mm.getContext("2d");
 function drawMM(){mg.clearRect(0,0,180,180);mg.fillStyle="rgba(10,14,10,0.85)";mg.fillRect(0,0,180,180);const k=180/8640;
  mg.fillStyle="#7a3ac0";mg.beginPath();mg.arc(4320*k,4725*k,6,0,6.3);mg.fill();
  for(const b of W.bld){if(b.hp<=0)continue;mg.fillStyle="#"+CC(b.team).toString(16).padStart(6,"0");const s=b.type==="castle"?9:b.type==="barracks"?6:b.type==="npol"?7:4;mg.fillRect(b.x*k-s/2,b.y*k-s/2,s,s)}
- for(const t of W.troops){mg.fillStyle="#"+COLS[t.team].toString(16).padStart(6,"0");mg.fillRect(t.x*k-1,t.y*k-1,2,2)}
+ for(const t of W.troops){mg.fillStyle=t.mon?"#9a4ad0":"#"+COLS[t.team].toString(16).padStart(6,"0");mg.fillRect(t.x*k-1,t.y*k-1,t.mon?3:2,t.mon?3:2)}
  for(const h of W.heroes){if(h.dead)continue;mg.fillStyle=h.player?"#ffe066":"#"+COLS[h.team].toString(16).padStart(6,"0");mg.beginPath();mg.arc(h.x*k,h.y*k,h.player?4:3,0,6.3);mg.fill()}
  if(W.me&&!W.me.dead){mg.strokeStyle="#fff";mg.lineWidth=1;const vw=70*k;mg.strokeRect(W.me.x*k-vw,W.me.y*k-vw*0.7,vw*2,vw*1.4)}}
 mm.addEventListener("mousedown",e=>{e.preventDefault();const r=mm.getBoundingClientRect();const x=(e.clientX-r.left)/180*8640,y=(e.clientY-r.top)/180*8640;WARC.orderMove(W,W.me,x,y)});
@@ -233,12 +243,12 @@ addEventListener("keydown",e=>{if(!W)return;const k=e.key.toLowerCase();if(k==="
 const marker=new THREE.Mesh(new THREE.RingGeometry(0.8,1.1,24),new THREE.MeshBasicMaterial({color:0x66ff88,side:THREE.DoubleSide,transparent:true}));marker.rotation.x=-Math.PI/2;marker.position.y=0.3;marker.visible=false;scene.add(marker);
 const hud=document.getElementById("hud"),msg=document.getElementById("msg");
 function updHud(){const me=W.me;let s="";for(const f of [0,1,2]){const bs=W.bld.filter(b=>b.team===f);const hp=Math.max(0,Math.round(bs.reduce((a,b)=>a+Math.max(0,b.hp),0)));const mx=bs.reduce((a,b)=>a+b.mhp,0);s+="<span style='color:#"+COLS[f].toString(16).padStart(6,"0")+"'>"+NAMES[f]+(f===myF?"(나)":"")+" "+(W.teams[f].alive?Math.round(hp/mx*100)+"%":"탈락")+"</span>  "}
- const m=Math.floor(W.t/60),sc2=Math.floor(W.t%60);s+="<br>금화 "+W.gold[myF]+" · 군비 Lv."+W.up[myF]+" · 월급 "+Math.ceil(W.payT)+"초 · 중립성 "+W.bld.filter(b=>b.type==="npol"&&b.team===myF).length+"/5<br>시간 "+m+":"+String(sc2).padStart(2,"0");
+ const m=Math.floor(W.t/60),sc2=Math.floor(W.t%60);s+="<br>금화 "+W.gold[myF]+" · 군비 Lv."+W.up[myF]+" · 월급 "+Math.ceil(W.payT)+"초 · 중립성 "+W.bld.filter(b=>b.type==="npol"&&b.team===myF).length+"/5 · FPS "+fpsV+"<br>시간 "+m+":"+String(sc2).padStart(2,"0");
  s+="<br>"+NAMES[myF]+" 영웅 Lv."+me.lvl+"  체력 "+Math.max(0,Math.round(me.hp))+"/"+Math.round(me.mhp)+(me.dead?"  (부활 대기 "+Math.ceil(me.rs)+"초)":"")+"<br>Q 폭발: "+(me.qcd>0?Math.ceil(me.qcd)+"초":"사용 가능");
  hud.innerHTML=s;if(W.msg!==lastMsg){lastMsg=W.msg;msgT=3}msg.textContent=msgT>0?W.msg:""}
-let hudT=0;
-function frame(now){requestAnimationFrame(frame);try{const dt=Math.min(0.1,(now-last)/1000);last=now;if(!W)return;acc+=dt;let n=0;const P0=performance.now();while(acc>=0.05&&n<4){stepGame(0.05);acc-=0.05;n++}msgT-=dt;W.alpha=acc/0.05;const P1=performance.now();
- sync(dt);const P2=performance.now();updProjs(dt);cullT-=dt;const me=W.me;const fx=me.dead?W.bld.find(b=>b.team===myF&&b.type==="castle"):me;const tx=fx.x*S,tz=fx.y*S;if(cullT<=0){cullT=0.3;doCull(tx,tz)}const th=H(tx,tz);cam.position.set(tx,th+46,tz+38);cam.lookAt(tx,th,tz);sun.position.set(tx+40,th+90,tz+30);sun.target.position.set(tx,th,tz);
+let hudT=0,fpsF=0,fpsT=0,fpsV=0;const camT={x:0,z:0};
+function frame(now){requestAnimationFrame(frame);try{const rawdt=(now-(window.__lt||now))/1000;window.__lt=now;fpsF++;fpsT+=rawdt;if(fpsT>=1){fpsV=Math.round(fpsF/fpsT);fpsF=0;fpsT=0}const dt=Math.min(0.1,(now-last)/1000);last=now;if(!W)return;acc+=dt;let n=0;const P0=performance.now();while(acc>=0.05&&n<4){stepGame(0.05);acc-=0.05;n++}msgT-=dt;W.alpha=acc/0.05;const P1=performance.now();
+ sync(dt);const P2=performance.now();updProjs(dt);cullT-=dt;const me=W.me;const fx=me.dead?W.bld.find(b=>b.team===myF&&b.type==="castle"):me;const tx=fx.x*S,tz=fx.y*S;camT.x=tx;camT.z=tz;if(cullT<=0){cullT=0.3;doCull(tx,tz)}const th=H(tx,tz);cam.position.set(tx,th+46,tz+38);cam.lookAt(tx,th,tz);sun.position.set(tx+40,th+90,tz+30);sun.target.position.set(tx,th,tz);
  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.t+=dt;f.sp.position.y=7+f.t*5;f.sp.material.opacity=Math.max(0,1-f.t/0.9);if(f.t>0.9){scene.remove(f.sp);floaters.splice(i,1)}}
  if(W.mark&&W.mark.t>0){W.mark.t-=dt;marker.visible=true;marker.position.set(W.mark.x*S,H(W.mark.x*S,W.mark.y*S)+0.3,W.mark.y*S);marker.material.opacity=W.mark.t/0.6}else marker.visible=false;
  hudT-=dt;if(hudT<=0){hudT=0.2;updHud();drawMM()}const P3=performance.now();
