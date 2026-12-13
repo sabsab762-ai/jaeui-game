@@ -66,6 +66,7 @@ const SPT=[[["중장기사",5,1.6,60,.85],["성채 투석병",2.5,3.2,230,.9],["
 [["나무정령",5,1.6,60,.85],["달빛 주술사",2.5,3.2,230,.9],["덩굴 포박수",4,2,120,.9],["매 기수",2,4,220,1.4],["숲 수호병",3.5,2.3,70,1.1],["별빛 궁수",2,4,300,.95]],
 [["거대 트롤",5,1.6,60,.85],["주술 사제",2.5,3.2,230,.9],["늑대 기수",3,2.7,60,1.4],["투석 거인",4,2,150,.75],["광전사",3.5,2.3,60,1.1],["독 투척꾼",2,4,260,.95]]];
 function refreshSpec(W){for(let t=0;t<3;t++){const o=W.bld.filter(q=>q.spec&&q.team===t).sort((a,b)=>a.ct-b.ct);o.forEach((q,i)=>{q.sinv=(i===0)})}for(const q of W.bld)if(q.spec&&q.team<0)q.sinv=false}
+const MERC_COST=450;
 function capture(W,b,team){if(b.team===team)return;if(W.bld.filter(q=>q.type==="npol"&&q.team===team).length>=2){b.hp=b.mhp;W.msg=FAC[team].name+"은(는) 중립 성을 최대 2개까지만 가질 수 있어.";return}if(b.spec){const n2=W.bld.filter(q=>q.spec&&q.team===team).length;W.msg="★ "+FAC[team].name+"이(가) 특수 성 "+b.n.replace(" ★특수","")+"을(를) 차지했다! "+(n2===0?"이 성은 무적이 되고":"두 번째 특수 성은 공략당할 수 있지만")+" 본진에서 특수병이 나온다!"}b.team=team;b.ct=W.t;b.hp=b.mhp;if(b.spec)refreshSpec(W);else W.msg=FAC[team].name+"이(가) "+b.n+"을(를) 점령했다!";W.gold[team]+=b.gold;giveXp(W,team,b.x,b.y,60)}
 function damage(W,t,d,srcTeam){if(t.hp<=0||t.inv||t.sinv)return;if(t.type==="npol"&&t.spec&&W.troops.some(q=>q.camp===t.sgid&&q.hp>0))return;if(t.red)d*=1-t.red;if(t.barm!==undefined)d*=100/(100+t.barm+(t.iarm||0));if(t.kind==="hero")t.lh=W.t;if(t.dr>0)d*=0.5;if(t.sh>0){const ab=Math.min(t.sh,d);t.sh-=ab;d-=ab}t.hp-=d;t.hit=0.25;if(W.ev)W.ev.push([t.x,t.y,d,t.team]);if(t.hp<=0){if(t.type==="npol"){t.hp=1;capture(W,t,srcTeam);return}const ms=t.mon?MS[t.tt]:null;const v=ms?ms.xp:t.kind==="hero"?45:t.kind==="troop"?8:(t.type==="castle"?150:80);if(srcTeam<3){giveXp(W,srcTeam,t.x,t.y,v);if(ms){const gd=Math.round(ms.gold*(0.6+W.r()*1.0));W.gold[srcTeam]+=gd;if(t.tt!=="m"&&(t.tt==="e"?W.r()<0.15:W.r()<0.55))dropItem(W,srcTeam,t.x,t.y);if(t.tt==="G"){W.up[srcTeam]+=1;W.msg=FAC[srcTeam].name+"이(가) 마족 간부를 쓰러뜨렸다! 군비 +1"}if(t.tt==="B"){W.up[srcTeam]+=3;W.msg=FAC[srcTeam].name+"이(가) 마왕을 쓰러뜨렸다! 군비 +3"}}}if(t.kind==="hero"){if(srcTeam<3&&srcTeam!==t.team){const bo=bountyOf(t);let kh=null,kd=700,sum=0,nn=0;for(const h2 of W.heroes)if(h2.team===srcTeam){sum+=h2.lvl;nn++;if(!h2.dead&&h2.hp>0){const d=Math.hypot(h2.x-t.x,h2.y-t.y);if(d<kd){kd=d;kh=h2}}}const lead=Math.max(0,t.lvl-(nn?sum/nn:1));const g=100+bo+Math.round(lead*50);W.gold[srcTeam]+=g;if(lead>0)giveXp(W,srcTeam,t.x,t.y,Math.round(lead*25));
    if(kh){kh.streak=(kh.streak||0)+1}
@@ -112,6 +113,7 @@ function applyItems(u){if(!u.base)u.base={mhp:u.mhp,dmg:u.dmg,spd:u.spd,lvl:u.lv
  if(k==="iron")id*=1+0.2*e;if(k==="crit"){id*=1+0.25*e;u.crit=Math.max(u.crit,0.25*e)}if(k==="leather"){im*=1+0.25*e;u.iarm+=10*e}if(k==="scale"){im*=1+0.15*e;u.red=Math.min(0.5,0.15*e);u.iarm+=25*e}if(k==="boots")is*=1+0.18*e;if(k==="ring")u.regen+=0.012*e;if(k==="charm"){u.qm=Math.max(0.3,1-0.4*e);u.qd=1+0.3*e}if(k==="fang")u.ls=0.08*e}
  const pm=u.im||1,pd=u.id||1,ps=u.is||1;const ratio=u.hp/u.mhp;u.mhp=u.mhp/pm*im;u.hp=u.mhp*ratio;u.dmg=u.dmg/pd*id;u.spd=u.spd/ps*is;u.im=im;u.id=id;u.is=is}
 function buy(W,u,id){if(!u||u.dead)return "쓰러진 상태에서는 살 수 없어";const team=u.team;const home=W.bld.find(b=>b.team===team&&b.type==="castle"&&b.hp>0);if(!home||Math.hypot(home.x-u.x,home.y-u.y)>700)return "상점은 본성 근처에서만 열려";
+ if(id==="merc"){const mc=W.troops.filter(t=>t.mer&&t.team===team&&t.hp>0).length;if(mc>=3)return "용병은 최대 3명까지 데리고 다닐 수 있어";if(W.gold[team]<MERC_COST)return "금화 부족("+MERC_COST+")";W.gold[team]-=MERC_COST;const hp=u.mhp*0.8,dmg=u.dmg*0.6;W.troops.push({team:team,kind:"troop",tt:"b",mer:true,spn:"용병 검사",x:u.x+40+mc*25,y:u.y+30,hp:hp,mhp:hp,dmg:dmg,spd:Math.max(u.spd*1.05,150),rng:70,cd:0});return "용병 검사를 고용했어! 내가 공격하는 적을 같이 공격해 ("+(mc+1)+"/3)"}
  if(id==="army"){if(W.gold[team]<300)return "금화 부족(300)";W.gold[team]-=300;W.up[team]++;return "군비 강화! 병사들이 강해졌어"}
  const it=ITEMS.find(x=>x.id===id);if(!it)return "없는 물건";ensureInv(u);if(u.items.includes(id))return "이미 가지고 있어";
  let slot=it.slot;if(slot===2){slot=u.items[2]===null?2:u.items[3]===null?3:-1}else if(u.items[slot]!==null)slot=-1;if(slot===-1){const bi=u.items[4]===null?4:u.items[5]===null?5:-1;slot=bi>=0?bi:(it.slot===2?(u.acc=1-(u.acc||0))+2:it.slot)}
@@ -175,6 +177,10 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;stepDrops(W,dt);
    const t=nearest(U,u.x,u.y,u.team,u.rng+30)||nearest(tgtB,u.x,u.y,u.team,u.rng+30+60);
    if(t&&u.cd<=0){u.cd=(u.acd||0.9);u.swing=0.2;u.face=Math.atan2(t.y-u.y,t.x-u.x);if(u.rng>100)u.shot={x:t.x,y:t.y,t:0.2};atk(W,u,t)}
    continue}
+  if(u.mer){const me=W.me;if(!me||me.dead||me.hp<=0)continue;let tg=null;if(me.order&&me.order.tgt&&me.order.tgt.hp>0&&!me.order.tgt.dead)tg=me.order.tgt;if(!tg)tg=nearest(U,me.x,me.y,u.team,380);if(!tg)tg=nearest(tgtB,me.x,me.y,u.team,260);
+   if(tg){const d=Math.hypot(tg.x-u.x,tg.y-u.y),rr=u.rng+(tg.r||0);if(d>rr)move(u,tg.x,tg.y,dt,rr*0.8);else if(u.cd<=0){u.cd=0.9;u.swing=0.2;u.face=Math.atan2(tg.y-u.y,tg.x-u.x);damage(W,tg,u.dmg,u.team)}}
+   else{const d=Math.hypot(me.x-u.x,me.y-u.y);if(d>130)move(u,me.x,me.y,dt,100)}
+   continue}
   const ene=u.kind==="hero"?nearest(U,u.x,u.y,u.team,520):nearestNM(U,u.x,u.y,u.team,300);
   let eb=u.tb&&u.tb.hp>0&&u.tb.team!==u.team&&!u.tb.inv?u.tb:null;if(!eb){eb=nearest(tgtB,u.x,u.y,u.team,1e9);u.tb=eb}
   if(u.kind==="hero"){const home=Math.hypot(u.x-u.hx,u.y-u.hy);
@@ -195,7 +201,7 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;stepDrops(W,dt);
  const al=W.teams.filter(f=>f.alive);if(al.length===1)W.winner=al[0].id;
  else if(W.t>=W.cap){let best=-1,bv=-1;for(const f of al){const v=W.bld.filter(b=>b.team===f.id).reduce((s,b)=>s+Math.max(0,b.hp),0);if(v>bv){bv=v;best=f.id}}W.winner=best;W.timeout=true}
 }
-return {SPT,enhance,moveAuto,sellItem,enhCost,ENHP,bountyOf,SKDESC,flash,MPC,SKCD,SKCDH,SKN,castSkill,FAC,POS,newW,step,cm,buy,nearDrop,dropSlots,pickDrop,ITEMS,HER,ROLE,castQ,pickAt,orderMove,orderAttack,mkObs:()=>OBS}}
+return {MERC_COST,SPT,enhance,moveAuto,sellItem,enhCost,ENHP,bountyOf,SKDESC,flash,MPC,SKCD,SKCDH,SKN,castSkill,FAC,POS,newW,step,cm,buy,nearDrop,dropSlots,pickDrop,ITEMS,HER,ROLE,castQ,pickAt,orderMove,orderAttack,mkObs:()=>OBS}}
 const main=async function main(THREE,GLTFLoader,SkeletonUtils,makeWar3){
 const S=0.1,WS=8640,SZ=864,WARC=makeWar3();
 const BASES3=[[135,675],[729,675],[432,160.7]],CEN3=[432,472.5];
@@ -309,7 +315,7 @@ function makeMesh(u){const g=new THREE.Group();const col=CC(u.team);let top=3;
  if(u.mon&&(u.tt==="B"||u.tt==="G"||u.tt==="M"||u.tt==="S"||u.tt==="A"||u.tt==="P"||u.tt==="D")){const sp=labelSprite(u.tt==="B"?"말카론(마왕)":u.nm||"마족군 장군",u.tt==="M"?"#e0a0b0":"#d9a0ff");sp.scale.set(u.tt==="B"?26:u.tt==="G"?26:20,u.tt==="B"?4.4:u.tt==="G"?3.4:2.2,1);sp.position.set(0,top+(u.tt==="B"?4:3.4),0);g.add(sp)}
  if(u.kind==="hero"){const nm=u.hn||"영웅";const sp=labelSprite((u.player?"▼ ":"")+nm+(u.player?" (나)":""),u.player?"#ffe066":"#"+col.toString(16).padStart(6,"0"));sp.scale.set(20,2.8,1);sp.position.set(0,top+3.4,0);g.add(sp)}
  const hb=bar(u.type?11:(u.kind==="hero"?5.2:3),top,u.type?1.0:(u.kind==="hero"?0.8:0.6));const hbp=new THREE.Group();hbp.add(hb);g.add(hbp);g.userData.hb=hb;g.userData.hbp=hbp;
- {let nmT=null,nmC="#ffffff";if(u.kind==="troop"&&!u.mon&&u.tt&&TN[u.team]){nmT=u.sp?u.spn+" ★":TN[u.team][u.tt];nmC=u.sp?"#ffd24a":["#9cc4ff","#a6f0b0","#ffb090"][u.team]}else if(u.mon&&(u.tt==="m"||u.tt==="e")){nmT=u.tt==="m"?"마족 졸개":"마족 정예";nmC="#d9a0ff"}if(nmT){const sp=labelSprite(nmT,nmC);sp.scale.set(9,1.7,1);sp.position.set(0,top+2.3,0);g.add(sp)}}
+ {let nmT=null,nmC="#ffffff";if(u.kind==="troop"&&!u.mon&&u.tt&&TN[u.team]){nmT=u.spn?u.spn+(u.sp?" ★":""):TN[u.team][u.tt];nmC=u.spn?"#ffd24a":["#9cc4ff","#a6f0b0","#ffb090"][u.team]}else if(u.mon&&(u.tt==="m"||u.tt==="e")){nmT=u.tt==="m"?"마족 졸개":"마족 정예";nmC="#d9a0ff"}if(nmT){const sp=labelSprite(nmT,nmC);sp.scale.set(9,1.7,1);sp.position.set(0,top+2.3,0);g.add(sp)}}
  if(u.dmg>0&&u.type){const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffd24a}));ln.frustumCulled=false;ln.visible=false;scene.add(ln);g.userData.shot=ln}
  g.userData.top=top;scene.add(g);return g}
 function animate(g,u,dt){const a=g.userData.cm;if(!a)return;
@@ -426,7 +432,7 @@ function nm(id){const it=id&&WARC.ITEMS.find(x=>x.id===id);return it?it.n:"-"}
 function shopHtml(){const me=W.me,t=me.team;const IT=WARC.ITEMS;const its=me.items||[],il=me.il||[];const SL=["무기","방어구","악세 1","악세 2","가방 1","가방 2"];
  let s="<b>상점 · 강화</b> (본성 근처에서 구매·강화·판매 · B 닫기)  금화 "+W.gold[t]+"<br><small>안전 강화는 +1까지, +2부터는 확률로 아이템이 터져요 (성공률 +2 75% · +3 60% · +4 45% · +5 30%)</small><br>";
  for(let i=0;i<6;i++){const it=IT.find(q=>q.id===its[i]);const lv=il[i]||0;s+='<div class="inv"><span class="il">'+SL[i]+'</span> <b>'+(it?it.n+(lv?" +"+lv:""):"—")+"</b>";if(it){const c=lv<5?WARC.enhCost(it,lv):0;s+=(lv<5?' <button class="sb" data-act="enh" data-s="'+i+'">강화 '+c+"원 ("+Math.round(WARC.ENHP[lv]*100)+'%'+(lv===0?" 안전":"")+")</button>":" <small>최대</small>")+' <button class="sb" data-act="mv" data-s="'+i+'">'+(i<4?"가방으로":"장착")+'</button> <button class="sb" data-act="sell" data-s="'+i+'">판매 '+Math.floor(it.cost/2)+"원</button>"}s+="</div>"}
- s+="<hr>";for(const it of IT)s+='<button data-id="'+it.id+'">'+it.n+" — "+it.cost+"원<br><small>"+it.d+"</small></button>";s+='<button data-id="army">군비 강화 — 300원<br><small>병사 피해 +4% (현재 Lv.'+W.up[t]+")</small></button><div id='shopmsg'></div>";return s}
+ s+="<hr>";for(const it of IT)s+='<button data-id="'+it.id+'">'+it.n+" — "+it.cost+"원<br><small>"+it.d+"</small></button>";s+='<button data-id="merc">용병 검사 고용 — '+WARC.MERC_COST+'원<br><small>나를 따라다니며 내가 공격하는 적을 같이 공격 (최대 3명, 쓰러지면 사라짐)</small></button><button data-id="army">군비 강화 — 300원<br><small>병사 피해 +4% (현재 Lv.'+W.up[t]+")</small></button><div id='shopmsg'></div>";return s}
 function toggleShop(){shopOpen=!shopOpen;shopEl.style.display=shopOpen?"block":"none";if(shopOpen)shopEl.innerHTML=shopHtml()}
 shopEl.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!W)return;let r;if(b.dataset.act==="enh")r=WARC.enhance(W,W.me,+b.dataset.s);else if(b.dataset.act==="mv")r=WARC.moveAuto(W,W.me,+b.dataset.s);else if(b.dataset.act==="sell")r=WARC.sellItem(W,W.me,+b.dataset.s);else r=WARC.buy(W,W.me,b.dataset.id);shopEl.innerHTML=shopHtml();document.getElementById("shopmsg").textContent=r;W.msg=r});
 window.__shop=()=>toggleShop();
