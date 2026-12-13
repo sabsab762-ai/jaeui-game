@@ -244,7 +244,7 @@ function frame(now){requestAnimationFrame(frame);try{const dt=Math.min(0.1,(now-
  if(W.winner!==null){const e=document.getElementById("end");e.style.display="flex";e.textContent=(W.winner===myF?"승리! ":NAMES[W.winner]+" 진영 승리 ")+"(R 키로 다시 시작)"}
  renderer.render(scene,cam)}catch(e){showErr(String(e&&e.stack||e).slice(0,200))}}
 addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
-start();window.__w={W:()=>W,WARC,start,cast:()=>WARC.castQ(W,W.me),mouse:()=>mouse,worldAt,models:()=>Object.keys(LOAD).map(k=>[k,!!LOAD[k]])};requestAnimationFrame(frame);
+start();window.__w={R:renderer,scene,cam,W:()=>W,WARC,start,cast:()=>WARC.castQ(W,W.me),mouse:()=>mouse,worldAt,models:()=>Object.keys(LOAD).map(k=>[k,!!LOAD[k]])};requestAnimationFrame(frame);
 };
 main(THREE,GLTFLoader,SkeletonUtils,makeWar3).catch(e=>{document.getElementById("err").textContent="시작 실패: "+e});
 </script></body></html>
