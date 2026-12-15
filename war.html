@@ -53,7 +53,7 @@ function nearestNM(list,x,y,team,maxd){let b=null,bd=maxd;for(const u of list){i
 function nearest(list,x,y,team,maxd){let b=null,bd=maxd;for(const u of list){if(u.team===team||u.hp<=0||u.dead||u.inv)continue;const d=Math.hypot(u.x-x,u.y-y);if(d<bd){bd=d;b=u}}return b}
 function giveXp(W,team,x,y,v){{const av=[0,1,2].map(q=>{const L=W.heroes.filter(z=>z.team===q);return L.reduce((s,z)=>s+z.lvl,0)/(L.length||1)});if(av[team]<=Math.max(...av)-2)v*=1.25}let b=null,bd=700;for(const h of W.heroes){if(h.team!==team||h.dead)continue;const d=Math.hypot(h.x-x,h.y-y);if(d<bd){bd=d;b=h}}
  if(b)mercXp(W,b,v);
- {const grp=W.heroes.filter(h2=>h2.team===team&&h2!==b&&!h2.dead&&h2.hp>0&&Math.hypot(h2.x-x,h2.y-y)<900);if(b)heroXp(W,b,grp.length?v*0.85:v);for(const h2 of grp)heroXp(W,h2,v*0.35)}}
+ {const grp=W.heroes.filter(h2=>h2.team===team&&h2!==b&&!h2.dead&&h2.hp>0&&Math.hypot(h2.x-x,h2.y-y)<900);if(b)heroXp(W,b,grp.length?v*0.85:v);for(const h2 of grp)heroXp(W,h2,v*0.35);for(const h3 of W.heroes)if(h3.team===team&&h3!==b&&!h3.dead&&h3.hp>0&&!grp.includes(h3))heroXp(W,h3,v*0.15)}}
 function xpNeed(l){return Math.round((30+l*22)*(l<6?0.65:2))}
 const CARDS=[
 {n:"강타",d:"공격력 +10%",f:b=>{b.dmg*=1.10}},
