@@ -94,7 +94,7 @@ function mercSkill(W,u,me,tg){const k=u.mk,d=tg?Math.hypot(tg.x-u.x,tg.y-u.y):1e
  else if(k===4){if(me.hp<me.mhp*0.6||u.hp<u.mhp*0.6){for(const a of [u,me])if(Math.hypot(a.x-u.x,a.y-u.y)<340)a.hp=Math.min(a.mhp,a.hp+a.mhp*0.12);ring(W,u.x,u.y,300,0x60ff90);ok=true}}
  else if(k===5){if(tg&&d<420&&d>90){const dx=tg.x-u.x,dy=tg.y-u.y,dl=Math.hypot(dx,dy)||1;u.x=tg.x-dx/dl*40;u.y=tg.y-dy/dl*40;damage(W,tg,u.dmg*3.5,u.team);ring(W,u.x,u.y,140,0xb060ff);ok=true}}
  else if(k===6){if(tg&&d<250){u.dmg*=1.5;u.fb=6;ring(W,u.x,u.y,120,0xff3030);ok=true}}
- else if(k===7){if(tg&&d<=u.rng+40){aoeD(W,u,tg.x,tg.y,160,0.7,0,0xa060ff);for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-tg.x,e.y-tg.y)<160)e.slow=2;ok=true}}
+ else if(k===7){if(tg&&d<=u.rng+40){aoeD(W,u,tg.x,tg.y,160,0.7,0,0xa060ff);for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-tg.x,e.y-tg.y)<160)e.slow=Math.max(e.slow||0,2);ok=true}}
  if(ok)u.scd=MT[k][7];return ok}
 function ensureSl(u){u.msl=u.msl||[{mk:-1,lv:1,xp:0},{mk:-1,lv:1,xp:0}]}
 function spawnMerc(W,hh,s,home){const sl=hh.msl[s],T=MT[sl.mk],f=FAC[hh.team].hero,g=Math.pow(1.07,sl.lv-1),gd=Math.pow(1.06,sl.lv-1);const hp=f.hp*T[1]*0.85*g,dmg=f.dmg*0.55*T[2]*gd;W.troops.push({team:hh.team,kind:"troop",tt:"b",mer:true,mk:sl.mk,mn:T[0],oi:W.heroes.indexOf(hh),slot:s,lvl:sl.lv,xp:sl.xp,aoe:1,pcol:T[3]>100?0xffd24a:undefined,spn:"용병 "+T[0]+" Lv."+sl.lv,x:hh.x+40+s*30,y:hh.y+30-s*60,hp:hp,mhp:hp,dmg:dmg,spd:Math.max(hh.spd*T[4],150),rng:T[3],cd:0,scd:3});if(home){const c=W.bld.find(b=>b.team===hh.team&&b.type==="castle"&&b.hp>0);if(c){const t=W.troops[W.troops.length-1],a=(s?2.4:0.8)+W.r()*0.6;t.x=c.x+Math.cos(a)*90;t.y=c.y+Math.sin(a)*90;t.run=1;t.inv=true;t.spd0=t.spd;t.spd*=1.7}}}
@@ -250,11 +250,11 @@ function runSk(W,u,s,en,i){let ok=true;const col=s.col||0x8ec6ff;
  else if(s.t==="buf"){const L=s.rad?allyL(W,u,s.rad):[u];for(const a of L){if(s.asp)a.asp=s.dur;a.spb=s.dur;a.spv=s.spd}ring(W,u.x,u.y,s.rad||150,0xff9060)}
  else if(s.t==="dbuf"){const L=s.rad?allyL(W,u,s.rad):[u];for(const a of L){if(!(a.dbT>0)){a.dmg*=s.mul;a.dbM=s.mul}a.dbT=s.dur}ring(W,u.x,u.y,s.rad||150,0xffc040)}
  else if(s.t==="heal"){for(const a of allyL(W,u,s.rad)){a.hp=Math.min(a.mhp,a.hp+a.mhp*s.pct);if(s.sh){a.sh=(a.sh||0)+a.mhp*s.sh;a.shT=5}}ring(W,u.x,u.y,s.rad,0x80ffc0)}
- else if(s.t==="aoeS"){aoeD(W,u,u.x,u.y,s.rad,s.mul,s.stun||0,col);if(s.slow)for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<s.rad)e.slow=s.slow}
- else if(s.t==="aoeT"){if(!en)ok=false;else{aoeD(W,u,en.x,en.y,s.rad,s.mul,s.stun||0,col);if(s.slow)for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-en.x,e.y-en.y)<s.rad)e.slow=s.slow}}
+ else if(s.t==="aoeS"){aoeD(W,u,u.x,u.y,s.rad,s.mul,s.stun||0,col);if(s.slow)for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<s.rad)e.slow=Math.max(e.slow||0,s.slow)}
+ else if(s.t==="aoeT"){if(!en)ok=false;else{aoeD(W,u,en.x,en.y,s.rad,s.mul,s.stun||0,col);if(s.slow)for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-en.x,e.y-en.y)<s.rad)e.slow=Math.max(e.slow||0,s.slow)}}
  else if(s.t==="dash"){if(!en)ok=false;else{dashTo(u,en.x,en.y,s.range);damage(W,en,u.dmg*(en.kind==="hero"&&s.hmul?s.hmul:s.mul),u.team);ring(W,en.x,en.y,120,col)}}
  else if(s.t==="exec"){if(!en)ok=false;else{const lo=all(W).filter(e=>e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<s.range).sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];if(!lo)ok=false;else{dashTo(u,lo.x,lo.y,200);damage(W,lo,u.dmg*(lo.hp<lo.mhp*0.4?s.low:s.mul),u.team);ring(W,lo.x,lo.y,120,0xff2020)}}}
- else if(s.t==="back"){if(!en)ok=false;else{const dx=u.x-en.x,dy=u.y-en.y,dl=Math.hypot(dx,dy)||1;dashTo(u,u.x+dx/dl*240,u.y+dy/dl*240,240);for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<260)e.slow=2.5;ring(W,u.x,u.y,260,0xc8f0a0)}}
+ else if(s.t==="back"){if(!en)ok=false;else{const dx=u.x-en.x,dy=u.y-en.y,dl=Math.hypot(dx,dy)||1;dashTo(u,u.x+dx/dl*240,u.y+dy/dl*240,240);for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<260)e.slow=Math.max(e.slow||0,2.5);ring(W,u.x,u.y,260,0xc8f0a0)}}
  else if(s.t==="single"){if(!en)ok=false;else{damage(W,en,u.dmg*s.mul,u.team);aoeD(W,u,en.x,en.y,s.rad,s.smul,0,0xfff0a0)}}
  else if(s.t==="chain"){if(!en)ok=false;else{const hit=new Set();let cur=en;for(let k=0;k<s.n&&cur;k++){hit.add(cur);damage(W,cur,u.dmg*s.mul*u.aoe,u.team);ring(W,cur.x,cur.y,70,0xffee60);let nx=null,nd=s.rad;for(const e of all(W)){if(e.team===u.team||e.hp<=0||e.dead||hit.has(e))continue;const d=Math.hypot(e.x-cur.x,e.y-cur.y);if(d<nd){nd=d;nx=e}}cur=nx}}}
  return ok}
