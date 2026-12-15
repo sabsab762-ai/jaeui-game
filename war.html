@@ -379,7 +379,7 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;stepUlt(W,dt);stepEnv(W,dt
   }
   let tgt=ene,isB=false;
   if(!tgt&&u.kind==="hero"&&!u.player&&u.lvl>=6&&W.t>=420&&W.bld.filter(q=>q.type==="npol"&&q.team===u.team).length<2){let bg=null,bd=1e9;for(const b of W.bld){if(b.type!=="npol"||!b.spec||b.team>=0)continue;const g2=W.troops.find(q=>q.camp===b.sgid&&q.hp>0&&!q.inv);if(!g2)continue;const dd=Math.hypot(g2.x-u.x,g2.y-u.y);if(dd<bd){bd=dd;bg=g2}}if(bg)tgt=bg}
-  if(!tgt&&u.kind==="hero"&&!u.player&&u.ssT&&W.t<u.ssT.e){if(Math.hypot(u.x-u.ssT.x,u.y-u.ssT.y)>50)move(u,u.ssT.x,u.ssT.y,dt,10);continue}
+  if(u.kind==="hero"&&!u.player&&u.ssT&&W.t<u.ssT.e&&!(ene&&ene.kind==="hero"&&Math.hypot(ene.x-u.x,ene.y-u.y)<300)){if(Math.hypot(u.x-u.ssT.x,u.y-u.ssT.y)>50)move(u,u.ssT.x,u.ssT.y,dt,10);continue}
   if(!tgt&&eb){tgt=eb;isB=true}
   if(!tgt)continue;
   const d=Math.hypot(tgt.x-u.x,tgt.y-u.y);
