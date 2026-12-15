@@ -346,7 +346,7 @@ function step(W,dt){if(W.winner!==null)return;W.t+=dt;stepUlt(W,dt);stepEnv(W,dt
   if(u.heal&&!u.dead){for(const a of U){if(a.team===u.team&&a.hp>0&&!a.dead&&a.hp<a.mhp&&Math.hypot(a.x-u.x,a.y-u.y)<380)a.hp=Math.min(a.mhp,a.hp+a.mhp*0.01*dt)}}
   if(u.mon&&u.tt==="P"){for(const a of U){if(a.mon&&a.hp>0&&a.hp<a.mhp&&Math.hypot(a.x-u.x,a.y-u.y)<300)a.hp=Math.min(a.mhp,a.hp+a.mhp*0.04*dt)}}
   if(u.mon){if(u.seal)continue;const e=nearest(U,u.x,u.y,u.team,330);const hd=Math.hypot(u.x-u.hx,u.y-u.hy);monSk(W,u,e,hd,dt,U);if(e&&hd<650){const d=Math.hypot(e.x-u.x,e.y-u.y);if(d>u.rng)move(u,e.x,e.y,dt,u.rng*0.8);else if(u.cd<=0){u.cd=1.1;u.swing=0.2;u.face=Math.atan2(e.y-u.y,e.x-u.x);if(u.rng>100)u.shot={x:e.x,y:e.y,t:0.2};damage(W,e,u.dmg,3)}}else if(hd>40){move(u,u.hx,u.hy,dt,10);if(u.hp<u.mhp)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.1*dt)}continue}
-  if(u.player){const home=Math.hypot(u.x-u.hx,u.y-u.hy);if(home<260)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.04*dt);if(u.regen)u.hp=Math.min(u.mhp,u.hp+u.mhp*u.regen*dt);
+  if(u.hp<u.mhp&&W.t-(u.lh===undefined?-99:u.lh)>=8)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.005*dt);if(u.player){const home=Math.hypot(u.x-u.hx,u.y-u.hy);if(home<260)u.hp=Math.min(u.mhp,u.hp+u.mhp*0.04*dt);if(u.regen)u.hp=Math.min(u.mhp,u.hp+u.mhp*u.regen*dt);
    autoPlay(W,u,U);const o=u.order;
    if(o&&o.tgt){const t=o.tgt;if(t.hp<=0||t.dead){u.order=null}else{const d=Math.hypot(t.x-u.x,t.y-u.y);const rr=u.rng+(t.r||0);if(d>rr)move(u,t.x,t.y,dt,rr*0.8);else if(u.cd<=0){u.cd=(u.acd||0.9);u.swing=0.2;u.face=Math.atan2(t.y-u.y,t.x-u.x);if(u.rng>100)u.shot={x:t.x,y:t.y,t:0.2};atk(W,u,t)}continue}}
    else if(o){const d=Math.hypot(o.x-u.x,o.y-u.y);if(d<8)u.order=null;else{move(u,o.x,o.y,dt,4);continue}}
