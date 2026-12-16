@@ -308,7 +308,7 @@ function buy(W,u,id){if(!u||u.dead)return "쓰러진 상태에서는 살 수 없
  if(W.gold[team]<it.cost)return "금화 부족("+it.cost+")";W.gold[team]-=it.cost;let note="";const old=ITEMS.find(x=>x.id===u.items[slot]);if(old){const back=Math.floor(old.cost/2);W.gold[team]+=back;note=" ("+old.n+" 교체, "+back+"원 돌려받음)"}u.items[slot]=id;u.il[slot]=0;applyItems(u);return it.n+" 구매!"+(slot>=4?" (가방에 넣었어)":"")+note}
 const CTR={f:{b:1.4,a:0.8},b:{a:1.4,f:0.8},a:{f:1.4,b:0.8}};
 function cm(u,t){if(!u.tt||!t.tt||u.mon||t.mon)return 1;const r=CTR[u.tt];return r&&r[t.tt]||1}
-function atk(W,u,t){let d=u.dmg;if(u.crit&&Math.random()<u.crit)d*=2;damage(W,t,d,u.team);if(u.ls&&u.hp>0)u.hp=Math.min(u.mhp,u.hp+d*u.ls)}
+function atk(W,u,t){let d=u.dmg;if(u.crit&&Math.random()<u.crit)d*=2;if(t.kind==="hero"&&t.wm&&wpKind(t)===1&&u.rng>130)d*=0.85;damage(W,t,d,u.team);if(u.ls&&u.hp>0)u.hp=Math.min(u.mhp,u.hp+d*u.ls)}
 function castQ(W,u){if(!u||u.dead||u.qcd>0)return false;if(u.mmp){if(u.mp<15){if(u.player)W.msg="마나 부족";return false}u.mp-=15}u.qcd=6*(u.qm||1);u.fx=0.4;for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<170)damage(W,e,u.dmg*2.4*u.aoe*(u.qd||1),u.team);for(const b of W.bld)if(b.team!==u.team&&b.hp>0&&Math.hypot(b.x-u.x,b.y-u.y)<170+b.r)damage(W,b,u.dmg*1.2*u.aoe*(u.qd||1),u.team);return true}
 //SKILLS
 const SKN0={tank:["철벽 방어","돌진 강타","대지 분쇄"],bruiser:["광란","회전 베기","처형"],assassin:["그림자 질주","암습 도약","표식 폭발"],marks:["연사","후퇴 사격","대형 화살"],mage:["마력 보호막","속박 폭발","대폭발"],healer:["치유","가속 오라","대치유"]};
