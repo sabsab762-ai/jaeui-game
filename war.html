@@ -92,7 +92,7 @@ function refreshSpec(W){for(let t=0;t<3;t++){const o=W.bld.filter(q=>q.spec&&q.t
 const MT=[["검사",1.2,0.8,70,1.0,"회전 베기","주변 170 범위에 공격력 ×1.4 피해",10],["방패병",1.6,0.6,70,1.0,"방벽","나와 자신에게 체력 18% 보호막 4초",15],["궁수",0.8,1.0,300,1.0,"관통 사격","대상에게 ×2.2, 주변 100에 ×0.8 피해",8],["마법사",0.7,1.0,260,1.0,"화염구","대상 주변 150에 ×1.8 피해",11],["성직자",0.9,0.5,220,1.0,"치유","나와 자신의 체력 12% 회복(체력 60% 미만일 때)",16],["암살자",0.8,1.3,70,1.25,"암습","대상에게 순간이동해 ×3.5 피해",9],["광전사",1.1,1.1,70,1.0,"분노","6초간 공격력 ×1.5",14],["주술사",0.8,0.9,240,1.0,"저주","대상 주변 160에 피해(×0.7)와 2초 감속",12]];
 function mercSkill(W,u,me,tg){const k=u.mk,d=tg?Math.hypot(tg.x-u.x,tg.y-u.y):1e9;let ok=false;
  if(k===0){if(tg&&d<200){aoeD(W,u,u.x,u.y,170,1.4,0,0xffc040);ok=true}}
- else if(k===1){if(tg&&d<420){for(const a of [u,me]){a.sh=(a.sh||0)+a.mhp*0.18;a.shT=4}ring(W,u.x,u.y,200,0x60a0ff);ok=true}}
+ else if(k===1){if(tg&&d<420){for(const a of [u,me]){addSh(a,a.mhp*0.18,4)}ring(W,u.x,u.y,200,0x60a0ff);ok=true}}
  else if(k===2){if(tg&&d<=u.rng+20){damage(W,tg,u.dmg*2.2,u.team);aoeD(W,u,tg.x,tg.y,100,0.8,0,0xffe080);u.shot={x:tg.x,y:tg.y,t:0.2};ok=true}}
  else if(k===3){if(tg&&d<=u.rng+20){aoeD(W,u,tg.x,tg.y,150,1.8,0,0xff6030);u.shot={x:tg.x,y:tg.y,t:0.2};ok=true}}
  else if(k===4){if(me.hp<me.mhp*0.6||u.hp<u.mhp*0.6){for(const a of [u,me])if(Math.hypot(a.x-u.x,a.y-u.y)<340)a.hp=Math.min(a.mhp,a.hp+a.mhp*0.12);ring(W,u.x,u.y,300,0x60ff90);ok=true}}
@@ -215,6 +215,7 @@ function gMax(u){return u.team===0?120:100}
 function guardOn(W,u){if(!u||u.kind!=="hero"||u.dead||u.hp<=0||u.stun>0||u.rl||u.rec||u.gd)return "";if(u.gg===undefined)u.gg=gMax(u);if(u.gbT)return "🛡 가드 브레이크 회복 중";if(u.gg<=5)return "🛡 가드게이지 부족";u.gd=true;u.gdT=W.t<(u.gpr||0)?-99:W.t;u.gpOk=false;return "🛡 가드! (정면 피해 70% 감소)"}
 function guardOff(W,u){if(!u||!u.gd)return;u.gd=false;u.glh=W.t;if(!u.gpOk)u.gpr=W.t+0.6}
 function breakG(W,u){u.gd=false;u.gg=0;u.stun=Math.max(u.stun||0,1.6);u.brk=W.t+1.6;u.gbT=W.t+8;if(u.player)W.msg="💥 가드 브레이크!"}
+function addSh(a,amt,dur){const cap=a.mhp*0.4;a.sh=Math.min(cap,(a.sh||0)+amt);a.shT=Math.max(a.shT>0?a.shT:0,dur)}
 function ultChg(W,t,d,st){const s=W._src;if(s&&s.kind==="hero"&&!s.dead&&s.hp>0&&s.team===st)s.uc=Math.min(100,(s.uc||0)+d/100*1.2*(t.kind==="hero"?1:1/3));if(t.kind==="hero"&&!t.dead&&t.hp>0){if(!(W.t<(t.ucw||0))){t.ucw=W.t+10;t.ucg=0}let g=d/100*0.6*(t.hp/t.mhp<=0.3?0.5:1);g=Math.min(g,8-(t.ucg||0));if(g>0){t.ucg=(t.ucg||0)+g;t.uc=Math.min(100,(t.uc||0)+g)}}}
 function stepHUlt(W,dt){for(const u of W.heroes){if(u.uc===undefined)u.uc=0;if(u.dead||u.hp<=0){if(!u.ucD){u.ucD=1;u.uc*=0.7;u.ucR=false;u.ucF=0}continue}u.ucD=0;if(u.uc<50)u.uc=Math.min(50,u.uc+0.5*dt);if(u.uc>=100){if(!u.ucR){u.ucR=true;u.ucF=W.t;if(u.player)W.msg="⚡ 궁극기 충전 완료 (R)"}}if(u.ucR){if(!u.ucF)u.ucF=W.t;if(W.t-u.ucF>20&&u.uc>80)u.uc=Math.max(80,u.uc-dt);if(u.uc<80)u.ucR=false}}}
 function stepGuard(W,dt){for(const u of W.heroes){if(u.gg===undefined)continue;if(u.gd){if(u.dead||u.hp<=0||u.stun>0||u.rl||u.rec){guardOff(W,u);continue}u.gg-=4*dt;u.cd=Math.max(u.cd||0,0.1);u.glh=W.t;if(u.gg<=0)breakG(W,u)}else if(u.gbT){if(W.t>=u.gbT){u.gbT=0;u.gg=50}}else if(W.t-(u.glh||-99)>3&&u.gg<gMax(u))u.gg=Math.min(gMax(u),u.gg+12*dt)}}
@@ -370,10 +371,10 @@ function skOf(u,i){return SKL[(u.skl&&u.skl[i])||DEFSK[u.role][i]]}
 function hsk(u){const s=[0,1,2].map(i=>skOf(u,i));return {n:s.map(x=>x.n),d:s.map(x=>x.n+": "+x.d),t:s.map(x=>x.t)}}
 function runSk(W,u,s,en,i){let ok=true;const col=s.col||0x8ec6ff;
  if(s.t==="dr"){u.dr=s.dur;ring(W,u.x,u.y,150,0x6fa8ff)}
- else if(s.t==="sh"){const L=s.rad?allyL(W,u,s.rad):[u];for(const a of L){a.sh=(a.sh||0)+a.mhp*s.pct;a.shT=s.dur}ring(W,u.x,u.y,s.rad||140,0x80c0ff)}
+ else if(s.t==="sh"){const L=s.rad?allyL(W,u,s.rad):[u];for(const a of L){addSh(a,a.mhp*s.pct,s.dur)}ring(W,u.x,u.y,s.rad||140,0x80c0ff)}
  else if(s.t==="buf"){const L=s.rad?allyL(W,u,s.rad):[u];for(const a of L){if(s.asp)a.asp=s.dur;a.spb=s.dur;a.spv=s.spd}ring(W,u.x,u.y,s.rad||150,0xff9060)}
  else if(s.t==="dbuf"){const L=s.rad?allyL(W,u,s.rad):[u];for(const a of L){if(!(a.dbT>0)){a.dmg*=s.mul;a.dbM=s.mul}a.dbT=s.dur}ring(W,u.x,u.y,s.rad||150,0xffc040)}
- else if(s.t==="heal"){for(const a of allyL(W,u,s.rad)){a.hp=Math.min(a.mhp,a.hp+a.mhp*s.pct);if(s.sh){a.sh=(a.sh||0)+a.mhp*s.sh;a.shT=5}}ring(W,u.x,u.y,s.rad,0x80ffc0)}
+ else if(s.t==="heal"){for(const a of allyL(W,u,s.rad)){a.hp=Math.min(a.mhp,a.hp+a.mhp*s.pct);if(s.sh){addSh(a,a.mhp*s.sh,5)}}ring(W,u.x,u.y,s.rad,0x80ffc0)}
  else if(s.t==="aoeS"){aoeD(W,u,u.x,u.y,s.rad,s.mul,s.stun||0,col);if(s.slow)for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<s.rad)e.slow=Math.max(e.slow||0,s.slow)}
  else if(s.t==="aoeT"){if(!en)ok=false;else{aoeD(W,u,en.x,en.y,s.rad,s.mul,s.stun||0,col);if(s.n==="화염구"||s.n==="대폭발"||s.n==="불바다")igniteAt(W,en.x,en.y,s.rad*0.6,u.team);if(s.slow)for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-en.x,e.y-en.y)<s.rad)e.slow=Math.max(e.slow||0,s.slow)}}
  else if(s.t==="dash"){if(!en)ok=false;else{dashTo(u,en.x,en.y,s.range);damage(W,en,u.dmg*(en.kind==="hero"&&s.hmul?s.hmul:s.mul),u.team);ring(W,en.x,en.y,120,col)}}
@@ -396,7 +397,7 @@ function monSk(W,u,e,hd,dt,U){if(!u.ms){let L=MSK[u.tt];if(L&&!Array.isArray(L))
   else if(t==="drain"){if(d<u.rng+40){ok=true;const dm=u.dmg*a[0];damage(W,e,dm,3);u.hp=Math.min(u.mhp,u.hp+dm*0.4);ring(W,e.x,e.y,100,0xc03060)}}
   else if(t==="dash"){if(d<420&&d>u.rng+30){ok=true;dashTo(u,e.x,e.y,420);damage(W,e,u.dmg*a[0],3);ring(W,e.x,e.y,130,0xff3060)}}
   else if(t==="buff"){if(d<260&&!(u.dbT>0)){ok=true;u.dbM=a[0];u.dmg*=a[0];u.dbT=a[1];ring(W,u.x,u.y,150,0xff5030)}}
-  else if(t==="shield"){if(d<320){ok=true;u.sh=(u.sh||0)+u.mhp*a[0];u.shT=8;ring(W,u.x,u.y,150,0x8060ff)}}
+  else if(t==="shield"){if(d<320){ok=true;addSh(u,u.mhp*a[0],8);ring(W,u.x,u.y,150,0x8060ff)}}
   else if(t==="dr"){if(d<320){ok=true;u.dr=a[0];ring(W,u.x,u.y,150,0x8a8a9a)}}
   else if(t==="heal"){let hurt=false;for(const q of U)if(q.mon&&q.hp>0&&q.hp<q.mhp*0.8&&Math.hypot(q.x-u.x,q.y-u.y)<420)hurt=true;if(hurt){ok=true;ring(W,u.x,u.y,420,0x80ff90);for(const q of U)if(q.mon&&q.hp>0&&Math.hypot(q.x-u.x,q.y-u.y)<420)q.hp=Math.min(q.mhp,q.hp+q.mhp*a[0])}}
   else if(t==="sum"){const n0=W.troops.filter(q=>q.sm===u&&q.hp>0).length;if(d<380&&n0<6){ok=true;const ms=MS.m;for(let k=0;k<a[0];k++){const ang=W.r()*6.28,p=freeSpot(u.x+Math.cos(ang)*90,u.y+Math.sin(ang)*90);W.troops.push({team:3,kind:"troop",mon:true,tt:"m",sm:u,x:p[0],y:p[1],hx:u.hx,hy:u.hy,hp:ms.hp*1.5,mhp:ms.hp*1.5,dmg:ms.dmg*1.5,spd:ms.spd,rng:ms.rng,cd:0})}ring(W,u.x,u.y,200,0x7030a0)}}
