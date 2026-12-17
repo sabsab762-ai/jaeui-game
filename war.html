@@ -331,7 +331,7 @@ function atk0(W,u,t){let d=u.dmg;if(u.pbT>W.t){d*=1.4;u.pbT=0}if(u.crit){let ic=
 function castQ(W,u){if(u&&u.gd)return false;if(!u||u.dead||u.qcd>0)return false;if(u.mmp){if(u.mp<15){if(u.player)W.msg="마나 부족";return false}u.mp-=15}u.qcd=6*(u.qm||1);u.fx=0.4;for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<170)damage(W,e,u.dmg*2.4*u.aoe*(u.qd||1),u.team);for(const b of W.bld)if(b.team!==u.team&&b.hp>0&&Math.hypot(b.x-u.x,b.y-u.y)<170+b.r)damage(W,b,u.dmg*1.2*u.aoe*(u.qd||1),u.team);return true}
 //SKILLS
 const SKN0={tank:["철벽 방어","돌진 강타","대지 분쇄"],bruiser:["광란","회전 베기","처형"],assassin:["그림자 질주","암습 도약","표식 폭발"],marks:["연사","후퇴 사격","대형 화살"],mage:["마력 보호막","속박 폭발","대폭발"],healer:["치유","가속 오라","대치유"]};
-const SKDESC0={tank:["철벽 방어: 5초간 받는 피해 50% 감소","돌진 강타: 주변 230 범위 피해(공격력×1.6) + 1.2초 기절","대지 분쇄: 주변 390 범위 큰 피해(×4) + 1.8초 기절"],bruiser:["광란: 5초간 공격 속도 2배, 이동 속도 +25%","회전 베기: 주변 210 범위 피해(×2.3)","처형: 가까운 약한 적에게 돌진해 큰 피해(×6, 체력 40% 미만이면 ×12)"],assassin:["그림자 질주: 4초간 이동 속도 +60%, 공격 속도 2배","암습 도약: 적에게 도약해 피해(×2.8)","표식 폭발: 적에게 순간이동 후 큰 피해(×6, 영웅이면 ×9)"],marks:["연사: 5초간 공격 속도 2배","후퇴 사격: 뒤로 물러나며 주변 적을 2.5초 둔화","대형 화살: 대상에게 큰 피해(×7) + 주변 폭발(×2.5)"],mage:["마력 보호막: 6초간 최대 체력 40%의 보호막","속박 폭발: 적 위치 230 범위 피해(×1.3) + 1.6초 기절","대폭발: 적 위치 330 범위 큰 피해(×6) + 0.6초 기절"],healer:["치유: 주변 380 아군 체력 18% 회복","가속 오라: 5초간 주변 아군 이동 속도 +30%","대치유: 주변 520 아군 체력 40% 회복 + 보호막 10%"]};
+const SKDESC0={tank:["철벽 방어: 5초간 받는 피해 50% 감소","돌진 강타: 주변 230 범위 피해(공격력×1.6) + 1.2초 기절 + 적 영웅 밀어냄","대지 분쇄: 주변 390 범위 큰 피해(×4) + 1.8초 기절 + 적 영웅 밀어냄"],bruiser:["광란: 5초간 공격 속도 2배, 이동 속도 +25%","회전 베기: 주변 210 범위 피해(×2.3)","처형: 가까운 약한 적에게 돌진해 큰 피해(×6, 체력 40% 미만이면 ×12)"],assassin:["그림자 질주: 4초간 이동 속도 +60%, 공격 속도 2배","암습 도약: 적에게 도약해 피해(×2.8)","표식 폭발: 적에게 순간이동 후 큰 피해(×6, 영웅이면 ×9)"],marks:["연사: 5초간 공격 속도 2배","후퇴 사격: 뒤로 물러나며 주변 적을 2.5초 둔화","대형 화살: 대상에게 큰 피해(×7) + 주변 폭발(×2.5)"],mage:["마력 보호막: 6초간 최대 체력 40%의 보호막","속박 폭발: 적 위치 230 범위 피해(×1.3) + 1.6초 기절","대폭발: 적 위치 330 범위 큰 피해(×6) + 0.6초 기절"],healer:["치유: 주변 380 아군 체력 18% 회복","가속 오라: 5초간 주변 아군 이동 속도 +30%","대치유: 주변 520 아군 체력 40% 회복 + 보호막 10%"]};
 const SKCD=[10,12,45],SKCDH=[16,18,75],MPC=[25,35,90];
 const SKL={
  dr:{n:"철벽 방어",t:"dr",dur:5,d:"5초간 받는 피해 50% 감소"},
@@ -344,7 +344,7 @@ const SKL={
  fogs:{n:"독 안개",t:"aoeS",rad:260,mul:1.0,slow:2,col:0x9ac060,d:"주변 260 범위 피해(×1.0) + 2초 감속"},
  burst:{n:"불꽃 폭발",t:"aoeS",rad:220,mul:1.8,col:0xff7a30,d:"주변 220 범위 피해(×1.8)"},
  focus:{n:"약점 노리기",t:"dbuf",mul:1.4,dur:4,d:"4초간 공격력 +40%"},
- quake:{n:"돌진 강타",t:"aoeS",rad:230,mul:1.6,stun:1.2,col:0xffd070,d:"주변 230 범위 피해(×1.6) + 1.2초 기절"},
+ quake:{n:"돌진 강타",t:"aoeS",rad:230,mul:1.6,stun:1.2,kb:140,col:0xffd070,d:"주변 230 범위 피해(×1.6) + 1.2초 기절 + 적 영웅 밀어냄"},
  whirl:{n:"회전 베기",t:"aoeS",rad:210,mul:2.3,col:0xff6a3a,d:"주변 210 범위 피해(×2.3)"},
  leap:{n:"암습 도약",t:"dash",range:280,mul:2.8,col:0xb070ff,d:"적에게 도약해 피해(×2.8)"},
  retreat:{n:"후퇴 사격",t:"back",d:"뒤로 물러나며 주변 적을 2.5초 둔화"},
@@ -356,7 +356,7 @@ const SKL={
  chain:{n:"연쇄 번개",t:"chain",n:4,rad:300,mul:1.5,d:"가까운 적 4명에게 튀며 피해(각 ×1.5)"},
  pierce:{n:"관통 사격",t:"single",mul:4,rad:100,smul:1,d:"대상에게 큰 피해(×4) + 주변 100 폭발(×1)"},
  shatter:{n:"얼음 파편",t:"aoeT",rad:200,mul:1.2,slow:2.5,col:0x90d8ff,d:"적 위치 200 범위 피해(×1.2) + 2.5초 감속"},
- slam:{n:"대지 분쇄",t:"aoeS",rad:390,mul:4,stun:1.8,col:0xff9a40,d:"주변 390 범위 큰 피해(×4) + 1.8초 기절"},
+ slam:{n:"대지 분쇄",t:"aoeS",rad:390,mul:4,stun:1.8,kb:220,col:0xff9a40,d:"주변 390 범위 큰 피해(×4) + 1.8초 기절 + 적 영웅 밀어냄"},
  exec:{n:"처형",t:"exec",range:330,mul:6,low:12,d:"가까운 약한 적에게 돌진해 큰 피해(×6, 체력 40% 미만이면 ×12)"},
  mark:{n:"표식 폭발",t:"dash",range:420,mul:6,hmul:9,col:0xff3060,d:"적에게 순간이동 후 큰 피해(×6, 영웅이면 ×9)"},
  bigarrow:{n:"대형 화살",t:"single",mul:7,rad:160,smul:2.5,d:"대상에게 큰 피해(×7) + 주변 폭발(×2.5)"},
@@ -377,7 +377,7 @@ function runSk(W,u,s,en,i){let ok=true;const col=s.col||0x8ec6ff;
  else if(s.t==="buf"){const L=s.rad?allyL(W,u,s.rad):[u];for(const a of L){if(s.asp)a.asp=s.dur;a.spb=s.dur;a.spv=s.spd}ring(W,u.x,u.y,s.rad||150,0xff9060)}
  else if(s.t==="dbuf"){const L=s.rad?allyL(W,u,s.rad):[u];for(const a of L){if(!(a.dbT>0)){a.dmg*=s.mul;a.dbM=s.mul}a.dbT=s.dur}ring(W,u.x,u.y,s.rad||150,0xffc040)}
  else if(s.t==="heal"){for(const a of allyL(W,u,s.rad)){a.hp=Math.min(a.mhp,a.hp+a.mhp*s.pct);if(s.sh){addSh(a,a.mhp*s.sh,5)}}ring(W,u.x,u.y,s.rad,0x80ffc0)}
- else if(s.t==="aoeS"){aoeD(W,u,u.x,u.y,s.rad,s.mul,s.stun||0,col);if(s.slow)for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<s.rad)e.slow=Math.max(e.slow||0,s.slow)}
+ else if(s.t==="aoeS"){aoeD(W,u,u.x,u.y,s.rad,s.mul,s.stun||0,col);if(s.kb)for(const e of W.heroes)if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<s.rad)displace(W,e,e.x-u.x,e.y-u.y,s.kb,u.team);if(s.slow)for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<s.rad)e.slow=Math.max(e.slow||0,s.slow)}
  else if(s.t==="aoeT"){if(!en)ok=false;else{aoeD(W,u,en.x,en.y,s.rad,s.mul,s.stun||0,col);if(s.n==="화염구"||s.n==="대폭발"||s.n==="불바다")igniteAt(W,en.x,en.y,s.rad*0.6,u.team);if(s.slow)for(const e of all(W))if(e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-en.x,e.y-en.y)<s.rad)e.slow=Math.max(e.slow||0,s.slow)}}
  else if(s.t==="dash"){if(!en)ok=false;else{dashTo(u,en.x,en.y,s.range);damage(W,en,u.dmg*(en.kind==="hero"&&s.hmul?s.hmul:s.mul),u.team);ring(W,en.x,en.y,120,col)}}
  else if(s.t==="exec"){if(!en)ok=false;else{const lo=all(W).filter(e=>e.team!==u.team&&e.hp>0&&!e.dead&&Math.hypot(e.x-u.x,e.y-u.y)<s.range).sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];if(!lo)ok=false;else{dashTo(u,lo.x,lo.y,200);damage(W,lo,u.dmg*(lo.hp<lo.mhp*0.4?s.low:s.mul),u.team);ring(W,lo.x,lo.y,120,0xff2020)}}}
